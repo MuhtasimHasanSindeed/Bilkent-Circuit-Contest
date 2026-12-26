@@ -156,9 +156,9 @@
     return `<section class="explore" id="${id}" aria-label="${esc(x.title || 'Try it')}"><h3>${inline(x.title || 'Try it')}</h3>${x.text ? md(x.text) : ''}<div class="xgrid"><div class="xout"></div><div class="xside"><div class="xctl">${x.params.map(q => q.options ? `<fieldset><legend>${inline(q.label)}</legend>${q.options.map((z, i) => `<label class="radio"><input type="radio" name="${id}${q.k}" value="${i}"${z[1] === q.val ? ' checked' : ''}>${inline(z[0])}</label>`).join('')}</fieldset>` : `<label class="slider"><span>${inline(q.label)}</span><output data-o="${q.k}"></output><input type="range" data-k="${q.k}" min="${q.log ? Math.log10(q.min) : q.min}" max="${q.log ? Math.log10(q.max) : q.max}" step="${q.log ? 0.01 : q.step || 'any'}" value="${q.log ? Math.log10(q.val) : q.val}" aria-label="${esc(q.label.replace(/\$/g, ''))}"></label>`).join('')}</div><dl class="xread" aria-live="polite"></dl></div></div>${x.plot ? '<div class="xplot"></div>' : ''}<p class="xnote" aria-live="polite"></p></section>`;
   };
 
-  const VID = (BCC.videos = BCC.videos || {});
+  BCC.videos = BCC.videos || {};
   BCC.video = function (b) {
-    const v = VID[b.video];
+    const v = BCC.videos[b.video]; /* looked up now, because videos.js loads after this file */
     if (!v) return BCC.dev ? `<p class="note">[video ${esc(b.video)}]</p>` : '';
     return `<figure class="vid"><video controls preload="none" playsinline poster="videos/${b.video}.jpg" aria-label="${esc(v.title)}"><source src="videos/${b.video}.mp4" type="video/mp4"></video><figcaption><b>${esc(v.title)}</b> <span>${esc(v.length)}, no sound; everything is written on screen.</span><details><summary>Read what the video says</summary>${v.script.map(s => '<p>' + inline(s) + '</p>').join('')}</details></figcaption></figure>`;
   };
