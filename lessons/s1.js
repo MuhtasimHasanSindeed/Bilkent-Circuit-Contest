@@ -50,7 +50,7 @@ BCC.lesson({
       { h: 'Going backwards: from current to charge' },
       'If current is the slope of the charge graph, then charge is the area under the current graph. For a steady current this is only a multiplication:',
       { eq: r`q = i\,\Delta t` },
-      { explore: { title: 'A current pulse and the charge it carries', text: 'Set the height and the length of a current pulse. The shaded result is the area under it.',
+      { explore: { title: 'A current pulse and the charge it carries', text: 'Set the height and the length of a current pulse. The charge delivered is the area under it.',
         params: [{ k: 'i', label: 'Current', min: 0.5, max: 4, step: 0.5, val: 2, unit: 'A' }, { k: 't', label: 'Duration', min: 1, max: 6, step: 0.5, val: 3, unit: 's' }],
         read: p => [['Charge delivered', p.i * p.t, 'C'], ['Electrons', (p.i * p.t / 1.602e-19 / 1e18).toFixed(1) + ' × 10¹⁸']],
         plot: p => ({ x: [0, 8], y: [0, 26], xl: 't (s)', yl: 'i (A) and q (C)', alt: 'Current pulse and the charge that builds up during it', series: [{ name: 'current $i$', pts: [[0, 0], [0.001, p.i], [p.t, p.i], [p.t + 0.001, 0], [8, 0]], c: 2 }, { name: 'charge $q$', pts: [[0, 0], [p.t, p.i * p.t], [8, p.i * p.t]], c: 1 }], marks: [{ x: p.t, y: p.i * p.t, label: BCC.eng(p.i * p.t, 'C'), side: 't' }] }),
