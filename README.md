@@ -35,6 +35,7 @@ The English files are the only ones you edit. The Turkish copies in `lessons/tr/
 ```
 npm install acorn                 # once
 node tools/i18n.mjs build         # writes the Turkish copies and lists English text that has no translation yet
+node tools/i18n.mjs review lessons/s1.js   # English and Turkish side by side, for corrections
 ```
 
 To correct a Turkish sentence, change it in `i18n/tr/<file>.json` and run `build`. Page headings and menus are in `index.html` (`data-tr`). The Turkish figures come from `figures/src/text.tr.mjs`.
