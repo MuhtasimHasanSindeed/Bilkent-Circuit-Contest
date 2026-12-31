@@ -1,6 +1,6 @@
 """Writes videos.js with every video whose mp4 exists."""
 import json, os, subprocess
-O = '../../videos/'
+O = '../'
 M = {
  'current': ('Current is charge per second', [
   r'Charges, one coulomb each, drift to the right through a tube that stands for a wire. A dashed ring marks one cross-section, and we count what passes through it.',
@@ -84,6 +84,86 @@ M = {
   r'Moving a little charge costs energy $v\,\Delta q$, drawn as a thin strip under the line. The first strips are short, because the plates are nearly empty. The later strips are tall.',
   r'All strips together fill a triangle with base $Q$ and height $V$.',
   r'Its area is the stored energy: $W = \tfrac12 QV = \tfrac12\cdot 24\cdot 12 = 144$ µJ. This is the same as $\tfrac12 CV^2$.']),
+ 'inductor': ('A coil resists change', [
+  r'A current source feeds a 10 mH coil. Beside it are two graphs over the same 6 ms, the current $i$ on top and the coil voltage $v$ below, and a green bar for the stored energy.',
+  r'The current climbs steadily from 0 to 3 A in 2 ms. The slope is constant, so the voltage is constant too: $v = L\,\dfrac{di}{dt} = 10\text{ mH}\cdot\dfrac{3\text{ A}}{2\text{ ms}} = 15$ V.',
+  r'The current is then held at 3 A. The slope is zero, so the voltage is zero, although a large current is flowing.',
+  r'The energy bar stays full during this time. The magnetic field holds $W = \tfrac12 Li^2 = 45$ mJ.',
+  r'The current is brought back to zero in 1 ms, twice as fast. The slope is negative, so the voltage flips to $-30$ V. The coil pushes to keep the current going, and its energy returns to the circuit.',
+  r'The lesson: the voltage of a coil follows the slope of the current, not its size.']),
+ 'rl-switch': ('Switching a coil on and off', [
+  r'A 12 V source, a switch, a 4 Ω resistor and an 8 mH coil form a loop. Two graphs show the current $i$ and the coil voltage $v_L$ against time.',
+  r'The switch closes. The current of a coil cannot jump, so it starts at zero and the coil takes all 12 V.',
+  r'As the current grows, the resistor takes more of the voltage and less is left for the coil, so the climb slows down: $i = \tfrac{V}{R}\left(1 - e^{-t/\tau}\right)$. After $\tau = L/R = 2$ ms it is at 63 %, 1.9 A. It levels off at $12/4 = 3$ A.',
+  r'After $5\tau$ the switch moves over and a plain wire takes the place of the source. The charges keep flowing in the same direction, still at 3 A.',
+  r'Now the coil drives the current, so its voltage flips from about 0 to $-12$ V.',
+  r'The stored energy turns into heat in the resistor, and both current and voltage fade with the same time constant $\tau$.']),
+ 'first-order': ('One formula for every first-order circuit', [
+  r'A curve $x(t)$ climbs from 2 towards 10. It stands for any voltage or current in a circuit with one capacitor or one inductor and steady sources.',
+  r'Three numbers fix it. The start $x(0^+)$ is marked with a dot, the end $x(\infty)$ with a dashed line, and the time constant $\tau$ with a bar on the time axis.',
+  r'The gap between the curve and its end is drawn at $0, \tau, 2\tau, 3\tau, 4\tau$. It is 8, 2.94, 1.08, 0.40, 0.15. Every $\tau$ divides it by $e \approx 2.72$.',
+  r'So the value is the end plus a shrinking gap: $x(t) = x(\infty) + \left[x(0^+) - x(\infty)\right]e^{-t/\tau}$.',
+  r'The start then moves up to 13 and the curve falls instead of rising. The end moves down to 5 and the curve goes there. Last, $\tau$ doubles from 2 to 4 ms and the same trip takes twice as long.',
+  r'The lesson: find the start, the end and $\tau$, and you can write down the answer.']),
+ 'pulse': ('A pulse into an RC circuit', [
+  r'A source feeds a 1 kΩ resistor and a 1 µF capacitor. It jumps from 0 to 10 V, stays there for a while and drops back to 0 V. The time constant is $\tau = RC = 1$ ms.',
+  r'The first pulse lasts 5 ms, which is $5\tau$. The capacitor has time to fill and reaches 9.9 V.',
+  r'When the pulse ends, the source is at 0 V and acts as a plain wire. The charge flows back through the resistor and the voltage falls to zero.',
+  r'The second pulse is as tall but lasts only 0.5 ms. The capacitor gets no further than $10\,(1 - e^{-0.5}) = 3.9$ V.',
+  r'The discharge starts from that 3.9 V, because the voltage of a capacitor cannot jump.',
+  r'The lesson: compare the pulse width with $\tau$. A pulse much wider than $\tau$ comes through almost unchanged, and a much narrower one leaves only a low, smeared bump.']),
+ 'lc-energy': ('A capacitor and a coil trade energy', [
+  r'A 1 µF capacitor charged to 10 V is joined to a 10 mH coil. Three bars show the energy in the capacitor, the energy in the coil and their sum. At the start the capacitor holds all of it, 50 µJ.',
+  r'Charge begins to flow through the coil. The current builds up slowly while the voltage falls, and energy moves from the first bar to the second.',
+  r'When the capacitor is empty, the current is at its peak of 100 mA and the coil holds all 50 µJ.',
+  r'The coil keeps the current going, which charges the capacitor the other way round to $-10$ V. Then everything runs backwards, again and again.',
+  r'On the graphs, the peak of the current comes a quarter of a period after the peak of the voltage. The sum bar never changes, because nothing in this circuit turns energy into heat.',
+  r'The pace depends only on $L$ and $C$: $\omega_0 = 1/\sqrt{LC} = 10\,000$ rad/s, which gives a period of 0.63 ms.']),
+ 'damping': ('Three ways to come to rest', [
+  r'A capacitor charged to 10 V discharges through a 10 mH coil and a resistor $R$. A graph shows $v_C$ against time. The capacitor and the coil never change in this video, only $R$ does.',
+  r'With 40 Ω the voltage swings back and forth. This is underdamped. The resistor takes energy from every swing, so the peaks shrink inside a dashed envelope that follows $e^{-\alpha t}$ with $\alpha = R/2L = 2000\ \mathrm{s}^{-1}$.',
+  r'As $R$ rises, the ringing dies sooner. At $R = 2\sqrt{L/C} = 200$ Ω it has just disappeared. This is critically damped.',
+  r'At 500 Ω there is no ringing either, but the large resistance holds the current back and the voltage creeps down slowly. This is overdamped.',
+  r'The three curves are compared by the time after which they stay within 0.5 V of zero: 0.47 ms for 200 Ω, 1.37 ms for 40 Ω and 1.46 ms for 500 Ω.',
+  r'The lesson: critical damping is the fastest return to rest without any ringing.']),
+ 'rlc-step': ('Why the voltage overshoots', [
+  r'A 10 V step is applied to 60 Ω, 10 mH and an empty 1 µF capacitor in series. Two graphs show the capacitor voltage $v_C$ and the current $i$ over the same time.',
+  r'The coil makes the current build up from zero, so $v_C$ starts out flat and then climbs.',
+  r'When $v_C$ reaches 10 V, the current is still 55 mA. The coil does not let it stop at once, so charge keeps arriving and the voltage goes past 10 V.',
+  r'The peak comes at the moment when the current reaches zero. It is 13.7 V, an overshoot of 37 %.',
+  r'Now the capacitor is above the source, so it pushes current back and the voltage falls. Each swing is smaller than the last one, because the resistor turns energy into heat.',
+  r'A narrow band marks 5 % around 10 V. The voltage stays inside it from 1.01 ms on. This is the settling time.']),
+ 'phasor': ('A spinning arrow draws a cosine', [
+  r'An arrow of length 3 turns at a steady speed. Its shadow on the horizontal line grows, shrinks and changes sides.',
+  r'The shadow is stood upright and moved along a time axis. Its end draws the cosine $3\cos\omega t$.',
+  r'A second arrow of length 2 starts 60° ahead and draws its own cosine. Both turn equally fast, so the angle between them never changes.',
+  r'The second arrow is moved to the tip of the first. The arrow from the start to the new tip is their sum. While all three turn, the sum arrow draws exactly the sum of the two waves.',
+  r'So waves of the same frequency can be added by adding still arrows: $3\angle 0^\circ + 2\angle 60^\circ = 4.36\angle 23.4^\circ$. These arrows are called phasors.']),
+ 'impedance': ('Impedance: resistance with a direction', [
+  r'The same current, 1 A, goes through a 3 Ω resistor, a coil with $j\omega L = j6$ Ω and a capacitor with $1/j\omega C = -j2$ Ω. Under each part, a current arrow and a voltage arrow turn together and draw their waves.',
+  r'In the resistor the voltage is in phase with the current. In the coil it is 90° ahead, because it follows the slope of the current. In the capacitor it is 90° behind, because charge has to pile up first.',
+  r'Then the three parts are connected in series. They share one current, so their voltages add as arrows: 3 V across, 6 V up and 2 V back down.',
+  r'The total is an arrow of length 5 V at 53.1°, not $3 + 6 + 2 = 11$ V. The coil and the capacitor work against each other.',
+  r'Dividing by the 1 A gives the same triangle in ohms. This is the impedance, $Z = 3 + j6 - j2 = 3 + j4$ Ω, with size $|Z| = \sqrt{3^2 + 4^2} = 5$ Ω.']),
+ 'ac-power': ('Average power depends on the angle', [
+  r'A voltage with a 10 V peak and a current with a 2 A peak are drawn in step, as in a resistor. Below them is their product, the power $p = vi$, with the area under it shaded.',
+  r'The power swings between 0 and 20 W and never goes below zero. Its average, a dashed line, is 10 W.',
+  r'The current is then made to lag, as it does in a circuit with a coil. Whenever $v$ and $i$ have opposite signs the power is negative, which means that energy flows back to the source. At $\theta = 60^\circ$ the average has fallen to 5 W.',
+  r'At $\theta = 90^\circ$, a pure coil, the areas above and below zero are equal. As much energy comes back as went in, and the average is zero.',
+  r'The peaks never changed. Only the angle did: $P = \tfrac12 V_m I_m\cos\theta$.']),
+ 'resonance': ('Resonance: coil and capacitor cancel', [
+  r'A sine source with a 10 V peak feeds 20 Ω, 10 mH and 1 µF in series. Only its frequency is changed.',
+  r'One graph shows how much the coil and the capacitor oppose the current. The line $\omega L$ grows with frequency and the curve $1/\omega C$ shrinks.',
+  r'The voltages of the two are opposite, so only the difference between the curves counts. As the frequency rises the difference shrinks, and a second graph shows the current growing.',
+  r'At $\omega_0 = 1/\sqrt{LC} = 10\,000$ rad/s the curves cross and the two cancel. Only the 20 Ω is left, so the current peaks at $10/20 = 0.5$ A. Above $\omega_0$ the coil wins and the current falls again.',
+  r'With 50 Ω instead, the peak is lower (0.2 A) and wider. The width at 71 % of the peak is $R/L$: 2000 rad/s for 20 Ω and 5000 rad/s for 50 Ω.',
+  r'The lesson: a small resistance gives a tall, narrow peak. A radio uses such a peak to pick one station.']),
+ 'filter': ('A low-pass filter', [
+  r'The input is a slow wave (200 rad/s) with a fast ripple (4000 rad/s) on top. It goes through a 1 kΩ resistor, and the output is taken across a 1 µF capacitor.',
+  r'In the output the slow wave is almost unchanged, while most of the ripple is gone.',
+  r'The reason is $1/\omega C$. For the ripple the capacitor is only 250 Ω, an easy path, so little voltage stays across it. For the slow wave it is 5 kΩ, and nearly all the voltage does.',
+  r'A graph shows the gain, output divided by input, against frequency on a logarithmic axis. The slow wave sits at 0.98 and the ripple at 0.24.',
+  r'The border between passing and fading is the cutoff $\omega_c = 1/RC = 1000$ rad/s, where the gain is $1/\sqrt2 = 0.707$. Slower waves pass, and much faster ones fade away.']),
 }
 out = {}
 for k, (t, s) in M.items():

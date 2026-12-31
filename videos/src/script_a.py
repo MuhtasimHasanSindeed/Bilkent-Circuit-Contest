@@ -151,7 +151,7 @@ class Kirchhoff(V):
                 d.move_to(segs[0] + P(s, 0) if s < L1 else N + (P(0, s - L1) if up else P(s - L1, 0)) if s < end else N)
         dots.add_updater(flow)
         flow(dots)
-        lb = VGroup(lab("3 A in", P(-3, .85), 32, WARM), lab("1 A out", P(1.0, 1.95), 32, WARM), lab("2 A out", P(3, .85), 32, WARM))
+        lb = VGroup(lab("3 A in", P(-3, .85), 32, WARM), lab("1 A out", P(1.15 if LANG == "tr" else 1.0, 1.95), 32, WARM), lab("2 A out", P(3, .85), 32, WARM))
         ar = VGroup(arrow(P(-3.6, -.15), P(-2.4, -.15)), arrow(P(-.4, 1.4), P(-.4, 2.4)), arrow(P(2.4, -.15), P(3.6, -.15)))
         self.add(clock, wires, nd, dots)
         self.cap("Three wires meet at a {y|node}.")

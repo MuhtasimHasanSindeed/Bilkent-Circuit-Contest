@@ -1,5 +1,5 @@
-"""Shared look, text and schematic symbols for the Round 1 course videos (Manim CE)."""
-import re, functools
+"""Shared look, text and schematic symbols for the course videos (Manim CE)."""
+import os, re, functools
 import numpy as np
 from manim import *
 
@@ -7,13 +7,40 @@ BG, PANEL = "#12202E", "#0C1722"
 WHITE_, BLUE_, WARM, YEL, GRN, VIO = "#E8F0F5", "#A9D3E4", "#FF9D80", "#F0C45A", "#7FD6A4", "#C9A6EE"
 WIRE, DIM = "#8FA9BA", "#9DB3C1"          # schematic strokes, secondary text
 C = dict(b=BLUE_, w=WARM, y=YEL, g=GRN, v=VIO, t=WHITE_, d=DIM)
-FONT = "BCC Sans"
+LANG = os.environ.get("VLANG", "")           # VLANG=tr renders the Turkish version, unset the English one
+FONT = "BCC Sans TR" if LANG == "tr" else "BCC Sans"          # see mkfont.py
 PX = 1 / 90                                # one 720p pixel in scene units
 CAP, H_ADV, H_LSB, SPACE = 0.668, 0.6950, 0.0740, 0.2870          # text font metrics in em
 
 
 def P(x, y):
     return np.array([x, y, 0.0])
+
+
+# ---------------------------------------------------------------- language
+UNITS = set("mA mV mW mH mJ ms kHz rad krad".split())
+
+
+@functools.lru_cache(maxsize=None)
+def tr(s):
+    """Turkish text for an English one. Exact entry first, then one with # for the numbers. Text with words and no entry is an error."""
+    if LANG != "tr":
+        return s
+    from tr_texts import TR
+    if s in TR:
+        return TR[s]
+    n = re.findall(r"[−-]?\d+(?:\.\d+)?", s)
+    k = re.sub(r"[−-]?\d+(?:\.\d+)?", "#", s)
+    if n and k in TR:
+        assert TR[k].count("#") == len(n), k
+        it = iter(n)
+        return re.sub("#", lambda m: next(it), TR[k])
+    plain = re.sub(r"\$[^$]*\$|\{[bwygvtd]\|", " ", s)
+    left = [w for w in re.findall(r"[A-Za-z]{2,}", plain) if w not in UNITS]
+    left += [w for w in re.findall(r"\\(?:text|mathrm)\{([^}]*)\}", s) if re.search(r"[A-Za-z]{3,}", re.sub(r"rad/s", "", w))]
+    if left:
+        raise KeyError(f"no Turkish text for {s!r}")
+    return s
 
 
 # ---------------------------------------------------------------- text
@@ -42,8 +69,12 @@ def _math(s, px):
 
 def rich(s, px=28, color=WHITE_, bold=False):
     """'plain {w|coloured} $math$ $y|coloured math$' on one baseline. Baseline y = 0 before moving; \\n makes centred lines."""
+    return _rich(tr(s), px, color, bold)
+
+
+def _rich(s, px, color, bold):
     if "\n" in s:
-        return VGroup(*[rich(l, px, color, bold) for l in s.split("\n")]).arrange(DOWN, buff=0.13)
+        return VGroup(*[_rich(l, px, color, bold) for l in s.split("\n")]).arrange(DOWN, buff=0.13)
     out, x = VGroup(), 0.0
     parts = re.split(r"(\$[^$]+\$)", s)
     toks = []
@@ -61,7 +92,11 @@ def rich(s, px=28, color=WHITE_, bold=False):
                 else:
                     toks.append(("t", q, color))
     sp = SPACE * px * PX
+    last = ""
     for kind, body, col in toks:
+        if LANG == "tr" and last == "m" and body[0] == "'":      # a Turkish suffix sits close to the formula before it
+            x -= .04
+        last = kind
         if kind == "t":
             for w in re.split(r"( )", body):
                 if w == " ":
@@ -130,6 +165,18 @@ def _art(t, col):
     if t == "LAMP":
         c = Circle(14 * K, color=col, stroke_width=4)
         return 14, [c, _path([(-9.9, -9.9), (9.9, 9.9)], col), _path([(-9.9, 9.9), (9.9, -9.9)], col)], Circle(14 * K)
+    if t == "L":                                             # four half turns, as in js/schem.js
+        m = VMobject(stroke_color=col, stroke_width=4, fill_opacity=0)
+        a = np.linspace(np.pi, 0, 13)
+        m.set_points_as_corners([P(-24 * K, 0)] + [P((-18 + 12 * k + 6 * np.cos(x)) * K, 6 * K * np.sin(x)) for k in range(4) for x in a])
+        m.joint_type, m.cap_style = LineJointType.ROUND, CapStyleType.ROUND
+        return 24, [m], Rectangle(width=48 * K, height=6 * K)
+    if t == "VAC":                                           # el() keeps the sine upright
+        x = np.linspace(-1, 1, 41)
+        m = VMobject(stroke_color=col, stroke_width=4, fill_opacity=0)
+        m.set_points_as_corners([P(9 * K * u, 6 * K * np.sin(np.pi * (u + 1))) for u in x])
+        m.joint_type, m.cap_style = LineJointType.ROUND, CapStyleType.ROUND
+        return 16, [Circle(16 * K, color=col, stroke_width=4), m], Circle(16 * K)
     if t == "X":
         return 22, [Rectangle(width=44 * K, height=20 * K, color=col, stroke_width=4)], Rectangle(width=44 * K, height=20 * K)
     raise KeyError(t)
@@ -142,7 +189,10 @@ def el(t, a, b, color=WHITE_, wire=WIRE):
     d = (b - a) / np.linalg.norm(b - a)
     c, ang = (a + b) / 2, np.arctan2(d[1], d[0])
     bg.set_stroke(width=0).set_fill(BG, 1)
-    body = VGroup(bg, *art).rotate(ang, about_point=ORIGIN).shift(c)
+    body = VGroup(bg, *art).rotate(ang, about_point=ORIGIN)
+    if t == "VAC":
+        art[1].rotate(-ang, about_point=ORIGIN)
+    body.shift(c)
     leads = VGroup(wire_([a, c - d * half * K], wire), wire_([c + d * half * K, b], wire))
     body.set_z_index(3)
     g = VGroup(leads, body)
@@ -250,6 +300,45 @@ class Plot(VGroup):
         return Dot(self.p(x, y), radius=r, color=color).set_z_index(6)
 
 
+class Plot2(Plot):
+    """Plot whose time axis sits at y = 0, for signals that go negative. Time labels stay under the lowest value."""
+    def __init__(self, o, w, h, xr, yr, xl, yl, xt=(), yt=(), px=24):
+        VGroup.__init__(self)
+        self.o, self.w, self.h, self.xr, self.yr = np.array(o, float), w, h, xr, yr
+        z = self.p(xr[0], 0)
+        self.add(VGroup(arrow(z, z + P(w + .3, 0), DIM, 3, .16), arrow(self.o, self.o + P(0, h + .3), DIM, 3, .16)).set_z_index(1))
+        for v, s in [t if isinstance(t, tuple) else (t, num(t, 0)) for t in xt]:
+            p = self.p(v, 0)
+            self.add(Line(p + P(0, .06), p + P(0, -.06), color=DIM, stroke_width=3), lab(s, self.p(v, yr[0]) + P(0, -.24), px, DIM))
+        for v, s in [t if isinstance(t, tuple) else (t, num(t, 0)) for t in yt]:
+            p = self.p(xr[0], v)
+            self.add(Line(p, p + P(-.09, 0), color=DIM, stroke_width=3), lab(s, p, px, DIM, LEFT, .18))
+        self.add(lab(xl, z + P(w + .3, 0), px, DIM, RIGHT, .12), lab(yl, self.o + P(0, h + .3), px, DIM, UP, .1))
+
+
+def area(pl, f, a, b, color, op=.45, n=120, pos=None):
+    """Shaded region between f and zero. pos True/False keeps only the part above/below zero."""
+    b = max(b, a + 1e-6)
+    x = np.linspace(a, b, n)
+    y = np.array([f(u) for u in x])
+    if pos is not None:
+        y = np.maximum(y, 0) if pos else np.minimum(y, 0)
+    m = VMobject(stroke_width=0, fill_color=color, fill_opacity=op)
+    m.set_points_as_corners([pl.p(a, 0)] + [pl.p(u, w) for u, w in zip(x, y)] + [pl.p(b, 0), pl.p(a, 0)])
+    return m.set_z_index(2)
+
+
+def phasor(o, m, deg, color, w=6, tip=.24):
+    """Arrow of length m (scene units) at deg degrees from the point o."""
+    a = np.deg2rad(deg)
+    return arrow(o, np.array(o, float) + P(m * np.cos(a), m * np.sin(a)), color, w, min(tip, .6 * m))
+
+
+def blade(c, to, color=WHITE_):
+    """Moving arm of a switch, from its pivot c towards the point to."""
+    return Line(c, to, color=color, stroke_width=6).set_z_index(5)
+
+
 # ---------------------------------------------------------------- scene
 class V(Scene):
     title = ""
@@ -274,7 +363,8 @@ class V(Scene):
     def cap(self, s, *anims, run_time=0.7, extra=0.0):
         """Swap the caption once the old one has been readable long enough; anims run together with the new one."""
         self.settle()
-        m = rich(s, 30)
+        s = tr(s)
+        m = _rich(s, 30, WHITE_, False)
         assert m.width < 13.5, (m.width, s)
         m.move_to(P(0, -3.43)).set_z_index(21)
         outs = [a for a in anims if isinstance(a, FadeOut)]     # old labels leave before new ones arrive
@@ -287,6 +377,11 @@ class V(Scene):
         self._cap, self._t0 = m, self.now() - run_time * .5
         words = len(re.sub(r"[${}|]", " ", s).split())
         self._need = max(2.4, words * .3 + .8) + extra
+        if LANG == "tr":                                        # long Turkish words: count the characters too
+            chars = len(re.sub(r"\{[bwygvtd]\||[bwygvtd]\||[{}$]|\\[a-zA-Z]*", "", s))
+            self._need = max(self._need, chars * .055 + .8 + extra)
+        if os.environ.get("VLOG"):
+            print(f"CAP {self._t0:.2f} {m.width:.2f} {s}")
 
     def end(self, hold=2.6):
         self.settle()

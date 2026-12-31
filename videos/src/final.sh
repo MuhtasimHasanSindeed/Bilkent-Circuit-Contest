@@ -1,7 +1,7 @@
 #!/bin/bash
-# posters: load-line uses 34.3 s
+# posters: load-line uses 34.3 s; Round 2 posters are taken 2 to 3 s before the end
 # final.sh file Scene id poster_seconds : 720p30 render, compress, poster, contact sheet, videos.js
-cd .; O=../../videos
+cd "$(dirname "$0")"; O=..
 manim -qm -v ERROR --progress_bar none $1 $2 >/dev/null || exit 1
 f=media/videos/${1%.py}/720p30/$2.mp4
 ffmpeg -v error -y -i $f -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -tune animation -movflags +faststart -an $O/$3.mp4
