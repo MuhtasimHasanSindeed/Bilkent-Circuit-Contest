@@ -1,6 +1,7 @@
 /* Turkish version. The English files are the only source. This tool lists their text, and writes the Turkish copies from a table.
    node tools/i18n.mjs extract js/app.js     text that has no Turkish yet, to i18n/work/app.txt
    node tools/i18n.mjs merge js/app.js       reads i18n/work/app.tr.txt (same @@ numbers), checks it, adds it to i18n/tr/app.json
+   node tools/i18n.mjs review js/app.js      English and Turkish side by side, to i18n/work/app.review.txt; corrected blocks go into app.tr.txt, then merge
    node tools/i18n.mjs build [files]         writes the tr/ copies
    Needs acorn (npm i acorn). */
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';import {fileURLToPath} from 'url';
@@ -43,7 +44,7 @@ const base = f => path.basename(f, '.js'), store = f => path.join(ROOT, 'i18n/tr
 const table = f => (fs.existsSync(store(f)) ? JSON.parse(fs.readFileSync(store(f), 'utf8')) : { text: {}, code: [] });
 const list = f => { UI = f.startsWith('js/'); const m = new Map(); scan(fs.readFileSync(path.join(ROOT, f), 'utf8')).forEach(l => l.p.forEach(q => { const s = l.s.slice(q.a, q.b); if (!m.has(s)) m.set(s, q.k === 'text' ? l.prop || 'text' : q.k); })); return m; };
 const bag = (s, re) => (s.match(re) || []).map(x => x.replace(/\s+/g, '')).sort().join('|');
-const MATH = s => (s.match(/\$[^$]+\$/g) || []).map(x => x.replace(/\\text(bf|rm)?\{[^{}]*\}/g, 'T').replace(/\s+/g, '')).sort().join('|');
+const MATH = s => (s.match(/\$[^$]+\$/g) || []).map(x => x.replace(/\\text(bf|rm)?\{[^{}]*\}/g, 'T').replace(/(\\,)?\\%/g, '').replace(/\s+/g, '')).sort().join('|');
 export function verify(en, tr) {
   const e = [];
   if (MATH(en) !== MATH(tr)) e.push('formulas differ');
@@ -56,6 +57,7 @@ export function verify(en, tr) {
   if (/—/.test(tr)) e.push('em dash'); if (/[âÃ�]Ä|Å[^\s]/.test(tr)) e.push('broken letters');
   return e;
 }
+const pct = t => t.replace(/(\$[^$]*\$)|([−-]?)(\d[\d.]*|⟦\d+⟧) ?%/g, (m, f, g, n) => (f ? f.replace(/([−-]?)(\d[\d.]*)(?:\\,)?\\%/g, (_, h, k) => h + '\\%' + k) : g + '%' + n)); /* Turkish writes %63 */
 const parseWork = t => { const m = {}; t.split(/^@@/m).slice(1).forEach(b => { const i = b.indexOf('\n'), n = b.slice(0, i).trim().split(/\s/)[0]; m[n] = b.slice(i + 1).replace(/\n$/, ''); }); return m; };
 function encode(l, s) { /* back to source code */
   if (!l.tpl) return "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
@@ -75,5 +77,6 @@ export function translate(f, code, T) {
 const [cmd, ...fs_] = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv.slice(2) : [];
 const files = fs_.length ? fs_ : FILES;
 if (cmd === 'extract') for (const f of files) { const T = table(f), m = list(f); let o = '', n = 0, c = 0; for (const [s, k] of m) { n++; if (T.text[s] === undefined) { o += `@@${n} ${k}\n${s}\n`; c += s.length; } } fs.mkdirSync(path.dirname(work(f)), { recursive: true }); fs.writeFileSync(work(f), o); console.log(f, o ? o.split(/^@@/m).length - 1 : 0, 'items', c, 'letters', work(f)); }
-if (cmd === 'merge') for (const f of files) { const T = table(f), m = [...list(f).keys()], W = parseWork(fs.readFileSync(work(f, '.tr'), 'utf8')); let ok = 0, bad = 0; for (const n in W) { const en = m[n - 1]; let tr = W[n]; if (en === undefined) { bad++; console.log(`${f} @@${n}: no such item`); continue; } if (tr !== '=') tr = /^\s*/.exec(en)[0] + tr.trim() + /\s*$/.exec(en)[0]; const e = tr === '=' ? [] : verify(en, tr); if (e.length) { bad++; console.log(`${f} @@${n}: ${e.join('; ')}\n   EN ${en.slice(0, 160).replace(/\n/g, ' ')}\n   TR ${tr.slice(0, 160).replace(/\n/g, ' ')}`); } else { T.text[en] = tr; ok++; } } const left = m.filter(s => T.text[s] === undefined).length; Object.keys(T.text).forEach(s => { if (!m.includes(s)) delete T.text[s]; }); fs.mkdirSync(path.dirname(store(f)), { recursive: true }); fs.writeFileSync(store(f), JSON.stringify(T, null, 1)); console.log(`${f}: ${ok} accepted, ${bad} rejected, ${left} still without Turkish`); }
+if (cmd === 'merge') for (const f of files) { const T = table(f), m = [...list(f).keys()], W = parseWork(fs.readFileSync(work(f, '.tr'), 'utf8')); let ok = 0, bad = 0; for (const n in W) { const en = m[n - 1]; let tr = W[n]; if (en === undefined) { bad++; console.log(`${f} @@${n}: no such item`); continue; } if (tr !== '=') tr = /^\s*/.exec(en)[0] + tr.trim() + /\s*$/.exec(en)[0]; tr = pct(tr); const e = tr === '=' ? [] : verify(en, tr); if (e.length) { bad++; console.log(`${f} @@${n}: ${e.join('; ')}\n   EN ${en.slice(0, 160).replace(/\n/g, ' ')}\n   TR ${tr.slice(0, 160).replace(/\n/g, ' ')}`); } else { T.text[en] = tr; ok++; } } const left = m.filter(s => T.text[s] === undefined).length; Object.keys(T.text).forEach(s => { if (!m.includes(s)) delete T.text[s]; }); fs.mkdirSync(path.dirname(store(f)), { recursive: true }); fs.writeFileSync(store(f), JSON.stringify(T, null, 1)); console.log(`${f}: ${ok} accepted, ${bad} rejected, ${left} still without Turkish`); }
+if (cmd === 'review') for (const f of files) { const T = table(f), m = [...list(f)]; let o = '', n = 0; m.forEach(([s, k], i) => { const t = T.text[s]; if (t === '=' ) return; n++; o += `@@${i + 1} ${k}\n${s}\n==> ${t}\n`; }); fs.mkdirSync(path.dirname(work(f)), { recursive: true }); fs.writeFileSync(work(f, '.review'), o); console.log(f, n, work(f, '.review')); } /* English and Turkish side by side */
 if (cmd === 'build') { let tot = 0; for (const f of files) { if (!fs.existsSync(store(f))) { console.log('no table for', f); tot++; continue; } const { out, miss } = translate(f, fs.readFileSync(path.join(ROOT, f), 'utf8'), table(f)); acorn.parse(out, { ecmaVersion: 2022 }); const o = path.join(ROOT, path.dirname(f), 'tr', path.basename(f)); fs.mkdirSync(path.dirname(o), { recursive: true }); fs.writeFileSync(o, '/* Generated from ../' + path.basename(f) + ' by tools/i18n.mjs. Do not edit. */\n' + out); if (miss.length) { tot += miss.length; console.log(f, miss.length, 'texts without Turkish, for example:', miss[0].slice(0, 70)); } } console.log(tot ? tot + ' gaps' : 'Turkish files complete'); process.exitCode = tot ? 1 : 0; }
