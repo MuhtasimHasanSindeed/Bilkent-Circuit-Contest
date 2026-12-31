@@ -3,29 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bilkent Circuit Contest, Round 1</title>
-<meta name="description" content="A free course for Round 1 of the Bilkent Circuit Contest: DC circuits, measurement, capacitors, RC transients and diodes, with derivations, games, videos and a mock exam.">
+<title>Bilkent Circuit Contest, Rounds 1 and 2</title>
+<meta name="description" content="A free course for Rounds 1 and 2 of the Bilkent Circuit Contest: DC circuits, capacitors, RC, RL and RLC transients, AC circuits, resonance and filters, with derivations, games, videos and a mock exam.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 16h32' stroke='%238a97a3' stroke-width='3'/%3E%3Crect x='4' y='8' width='24' height='16' rx='6' fill='%23a9d3e4'/%3E%3Cpath d='M10 8v16' stroke='%237a4a28' stroke-width='3'/%3E%3Cpath d='M15 8v16' stroke='%23c8321f' stroke-width='3'/%3E%3Cpath d='M23 8v16' stroke='%23c79a2b' stroke-width='3'/%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem('bcc-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem('bcc-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}
+var L='en';try{L=new URLSearchParams(location.search).get('lang')||localStorage.getItem('bcc-lang')||'en';if(L!=='tr')L='en';localStorage.setItem('bcc-lang',L)}catch(e){}document.documentElement.lang=L;</script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<a id="skip" class="skip" href="#content">Skip to the content</a>
+<a id="skip" class="skip" href="#content" data-tr="İçeriğe geç">Skip to the content</a>
 <header class="top"><div class="top-in">
-<a class="brand" href="#/"><svg viewBox="0 0 64 24" aria-hidden="true"><path class="lead" d="M0 12H64"/><rect x="12" y="3" width="40" height="18" rx="7" class="body"/><path class="b1" d="M22 3v18"/><path class="b2" d="M29 3v18"/><path class="b3" d="M43 3v18"/></svg><span>Bilkent Circuit Contest <b>Round 1</b></span></a>
-<button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav class="nav" id="nav" aria-label="Main"><a href="#/">Sessions</a><a href="#/games">Games</a><a href="#/bench">Bench</a><a href="#/book">Textbook</a><a href="#/review">Cards</a><a href="#/formulas">Formulas</a><a href="#/mock">Mock exam</a><button id="theme" type="button">Dark theme</button></nav>
+<a class="brand" href="#/"><svg viewBox="0 0 64 24" aria-hidden="true"><path class="lead" d="M0 12H64"/><rect x="12" y="3" width="40" height="18" rx="7" class="body"/><path class="b1" d="M22 3v18"/><path class="b2" d="M29 3v18"/><path class="b3" d="M43 3v18"/></svg><span data-tr="Bilkent Devre Yarışması">Bilkent Circuit Contest</span></a>
+<button id="menu" type="button" aria-expanded="false" aria-controls="nav" data-tr="Menü">Menu</button>
+<nav class="nav" id="nav" aria-label="Main" data-tr-label="Ana menü"><a href="#/" data-tr="Dersler">Sessions</a><a href="#/games" data-tr="Oyunlar">Games</a><a href="#/bench" data-tr="Tezgâh">Bench</a><a href="#/book" data-tr="Kitap">Textbook</a><a href="#/review" data-tr="Kartlar">Cards</a><a href="#/formulas" data-tr="Formüller">Formulas</a><a href="#/mock" data-tr="Denemeler">Mock exams</a><button id="lang" type="button" lang="tr">Türkçe</button><button id="theme" type="button">Dark theme</button></nav>
 </div></header>
 <main id="main" tabindex="-1"><noscript><p class="wrap">This site needs JavaScript to draw and solve circuits.</p></noscript></main>
-<footer class="foot"><div class="wrap"><p id="prog"></p><p>Made by Muhtasim Hasan Sindeed for the Bilkent Circuit Contest. <a href="#/about">Sources and credits</a></p></div></footer>
-<script src="vendor/katex/katex.min.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/schem.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/syllabus.js"></script>
-<script src="js/index-data.js"></script>
-<script src="videos/videos.js"></script>
-<script src="js/app.js"></script>
+<footer class="foot"><div class="wrap"><p id="prog"></p><p><span data-tr="Bilkent Devre Yarışması için Muhtasim Hasan Sindeed hazırladı.">Made by Muhtasim Hasan Sindeed for the Bilkent Circuit Contest.</span> <a href="#/about" data-tr="Kaynaklar ve katkılar">Sources and credits</a></p></div></footer>
+<script>
+/* Turkish files are generated copies in tr/ folders, see tools/i18n.mjs */
+(function(){var tr=L==='tr',d=document;
+if(tr){d.querySelectorAll('[data-tr]').forEach(function(e){e.textContent=e.getAttribute('data-tr')});d.querySelectorAll('[data-tr-label]').forEach(function(e){e.setAttribute('aria-label',e.getAttribute('data-tr-label'))});d.title='Bilkent Devre Yarışması, 1. ve 2. Tur'}
+var b=d.getElementById('lang');b.textContent=tr?'English':'Türkçe';b.lang=tr?'en':'tr';
+b.addEventListener('click',function(){var n=tr?'en':'tr';try{localStorage.setItem('bcc-lang',n)}catch(e){}history.replaceState(null,'',location.pathname+(n==='tr'?'?lang=tr':'')+location.hash);location.reload()});
+var t=tr?'tr/':'';['vendor/katex/katex.min.js','js/sim.js','js/schem.js','js/'+t+'ui.js','js/'+t+'syllabus.js','js/index-data.js','videos/'+t+'videos.js','js/'+t+'app.js'].forEach(function(f){var s=d.createElement('script');s.src=f;s.async=false;d.body.appendChild(s)})})();
+</script>
 </body>
 </html>
