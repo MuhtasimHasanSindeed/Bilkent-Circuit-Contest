@@ -4,9 +4,12 @@
   const BCC = (root.BCC = root.BCC || {});
   const U = 24; /* pixels per grid unit */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const UNIT = { R: 'Ω', POT: 'Ω', LAMP: 'Ω', GAL: 'Ω', FUSE: 'Ω', C: 'F', L: 'H', V: 'V', BAT: 'V', I: 'A', DZ: 'V' };
-  const P2 = ['R', 'POT', 'LAMP', 'GAL', 'C', 'L', 'V', 'BAT', 'I', 'E', 'F', 'G', 'H', 'D', 'DZ', 'LED', 'AM', 'VM', 'SW', 'X', 'OPEN', 'FUSE'];
+  const UNIT = { R: 'Ω', POT: 'Ω', LAMP: 'Ω', GAL: 'Ω', FUSE: 'Ω', C: 'F', L: 'H', V: 'V', BAT: 'V', I: 'A', DZ: 'V', VAC: 'V', IAC: 'A' };
+  const P2 = ['R', 'POT', 'LAMP', 'GAL', 'C', 'L', 'V', 'BAT', 'I', 'E', 'F', 'G', 'H', 'D', 'DZ', 'LED', 'AM', 'VM', 'SW', 'X', 'OPEN', 'FUSE', 'VAC', 'IAC', 'Z'];
   const cache = {};
+  /* '3+4j', '-5j', '8' -> [re, im] */
+  BCC.cnum = function (s) { s = String(s).replace(/\s/g, '').replace(/−/g, '-'); let re = 0, im = 0, ok = false; const x = /([+-]?)(\d*\.?\d+)?(j?)(\d*\.?\d+)?/g; let m; while ((m = x.exec(s)) && m[0]) { ok = true; const v = parseFloat(m[2] || m[4] || (m[3] ? 1 : 0)) * (m[1] === '-' ? -1 : 1); if (m[3]) im += v; else re += v; } return ok ? [re, im] : [NaN, NaN]; };
+  BCC.cshow = z => { const f = v => String(+Math.abs(v).toPrecision(4)); if (!z[1]) return (z[0] < 0 ? '−' : '') + f(z[0]); if (!z[0]) return (z[1] < 0 ? '−' : '') + 'j' + f(z[1]); return (z[0] < 0 ? '−' : '') + f(z[0]) + (z[1] < 0 ? ' − j' : ' + j') + f(z[1]); };
 
   BCC.parse = function (src) {
     if (cache[src]) return cache[src];
@@ -54,6 +57,8 @@
       if (['R', 'POT', 'LAMP', 'GAL', 'FUSE'].includes(e.t)) add({ t: 'R' });
       else if (['C', 'L'].includes(e.t)) add({ t: e.t, ic: o.ic ? BCC.num(o.ic) : undefined });
       else if (['V', 'BAT', 'I'].includes(e.t)) add({ t: e.t === 'I' ? 'I' : 'V', ac: o.ac ? BCC.num(o.ac) : undefined });
+      else if (e.t === 'VAC' || e.t === 'IAC') { base.val = 0; add({ t: e.t === 'IAC' ? 'I' : 'V', ac: isFinite(num) ? num : 0, ph: o.ph ? BCC.num(o.ph) : 0 }); }
+      else if (e.t === 'Z') { const z = BCC.cnum(o.val !== undefined ? o.val : e.raw || ''); add({ t: 'Z', zr: z[0], zi: z[1] }); }
       else if (e.t === 'E' || e.t === 'G') add({ t: e.t, ctrl: (o.ctrl || '').split(',').map(N) });
       else if (e.t === 'F' || e.t === 'H') add({ t: e.t, sense: o.sense });
       else if (e.t === 'D' || e.t === 'LED') add({ t: 'D', vf: o.vf ? BCC.num(o.vf) : 0 });
@@ -80,8 +85,8 @@
   const sub = (s, auto) => {
     s = String(s);
     let out = '';
-    const re = auto ? /([A-Za-zαβ])_?(\{[^}]*\}|(?:(?<=_)[A-Za-z0-9]+|\d+[A-Za-z]?))|([^A-Za-zαβ]+|.)/g : /([A-Za-zαβ])_(\{[^}]*\}|[A-Za-z0-9]+)|([\s\S])/g;
-    let m; while ((m = re.exec(s))) out += m[1] ? `<tspan font-style="italic">${esc(m[1])}</tspan><tspan font-size=".74em" dy=".28em">${esc(m[2].replace(/[{}]/g, ''))}</tspan><tspan dy="-.21em">\u200b</tspan>` : /^[A-Za-zαβ]$/.test(s) ? `<tspan font-style="italic">${esc(m[3])}</tspan>` : esc(m[3]);
+    const re = auto ? /([A-Za-zαβωτφθ])_?(\{[^}]*\}|(?:(?<=_)[A-Za-z0-9]+|\d+[A-Za-z]?))|([^A-Za-zαβωτφθ]+|.)/g : /([A-Za-zαβωτφθ])_(\{[^}]*\}|[A-Za-z0-9]+)|([\s\S])/g;
+    let m; while ((m = re.exec(s))) out += m[1] ? `<tspan font-style="italic">${esc(m[1])}</tspan><tspan font-size=".74em" dy=".28em">${esc(m[2].replace(/[{}]/g, ''))}</tspan><tspan dy="-.21em">\u200b</tspan>` : /^[A-Za-zαβωτφθ]$/.test(s) ? `<tspan font-style="italic">${esc(m[3])}</tspan>` : esc(m[3]);
     return out;
   };
   BCC.subLabel = sub;
@@ -89,6 +94,8 @@
   function valText(e) {
     if (e.o.show !== undefined) return e.o.show;
     if (e.raw === undefined || (e.t === 'X')) return '';
+    if (e.t === 'Z') { const z = BCC.cnum(e.raw); return isFinite(z[0]) && /^[-+\d.j]+$/.test(e.raw) ? BCC.cshow(z) + ' Ω' : e.raw; }
+    if ((e.t === 'VAC' || e.t === 'IAC') && /^[\d.]+[munkM]?$/.test(e.raw)) { const m = e.raw.match(/^([\d.]+)([munkM]?)$/); return m[1] + '∠' + (e.o.ph || '0').replace('-', '−') + '° ' + (SP[m[2]] || '') + UNIT[e.t]; }
     const m = String(e.raw).match(/^([+-]?[\d.]+)([TGMkmunp]?)$/);
     if (m && UNIT[e.t]) return m[1].replace('-', '−') + ' ' + (SP[m[2]] || '') + UNIT[e.t];
     return e.raw;
@@ -102,10 +109,10 @@
     FUSE: () => [18, Pth('M-18-6h36v12h-36zM-18 0h36')],
     C: () => [4, Pth('M-4-12V12M4-12V12', 'b')],
     L: () => [24, Pth('M-24 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0')],
-    V: e => [16, `<circle class="s f" r="16"/>` + Pth('M-11 0h7M-7.5-3.5v7M5-3.5v7', 'thin')],
+    V: e => [16, `<circle class="s f" r="16"/>` + Pth('M-11 0h7M-7.5-3.5v7', 'thin')],
     BAT: () => [7, Pth('M-7-13V13M3-13V13', '') + Pth('M-2-6V6M7-6V6', 'b')],
     I: () => [16, `<circle class="s f" r="16"/>` + Pth('M-9 0H9M9 0l-5-4M9 0l-5 4')],
-    dV: () => [17, Pth('M-17 0L0-15L17 0L0 15z', 'f') + Pth('M-11.5 0h6M-8.5-3v6M8-3v6', 'thin')],
+    dV: () => [17, Pth('M-17 0L0-15L17 0L0 15z', 'f') + Pth('M-11.5 0h6M-8.5-3v6', 'thin')],
     dI: () => [17, Pth('M-17 0L0-15L17 0L0 15z', 'f') + Pth('M-9 0H9M9 0l-5-4M9 0l-5 4')],
     D: () => [9, Pth('M-9-9V9L9 0z', 'fill') + Pth('M9-9V9', 'b')],
     DZ: () => [9, Pth('M-9-9V9L9 0z', 'fill') + Pth('M13-12L9-9V9L5 12', 'b')],
@@ -114,6 +121,7 @@
     LAMP: () => [14, `<circle class="s f" r="14"/>` + Pth('M-10-10L10 10M-10 10L10-10')],
     AM: () => [14, `<circle class="s f" r="14"/>`], VM: () => [14, `<circle class="s f" r="14"/>`], GAL: () => [14, `<circle class="s f" r="14"/>`],
     OPEN: () => [0, ''],
+    VAC: () => [16, `<circle class="s f" r="16"/>`], IAC: () => BODY.I(), Z: () => [22, Pth('M-22-9h44v18h-44z', 'f')],
   };
   function txt(x, y, s, anchor = 'middle', cls = '') { return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${cls}">${s}</text>`; }
 
@@ -157,13 +165,14 @@
         const closed = eo.state === 'closed';
         half = 15; art = `<circle class="s term" cx="-12" r="3"/><circle class="s term" cx="12" r="3"/>` + (closed ? L(-9, 0, 9, 0, 'b') : L(-9.5, -1.5, 9, -12, 'b'));
       } else [half, art] = BODY[kind](e);
-      if (e.t === 'V' && live) art = art;
       const up = o.pick ? ` tabindex="0" role="button" aria-label="${esc(e.name + ' ' + valText(e))}"` : '';
       body += `<g data-el="${esc(e.name)}" class="el${o.hot && o.hot.includes(e.name) ? ' hot' : ''}"${up}>`;
       if (o.pick) body += `<rect class="hit" x="${cx - 34}" y="${cy - 34}" width="68" height="68" rx="8"/>`;
       if (e.t !== 'OPEN') {
         body += `<path class="s w" d="M${a}L${cx - ux * half} ${cy - uy * half}"${vcol(va)}/><path class="s w" d="M${cx + ux * half} ${cy + uy * half}L${b}"${vcol(vb)}/>`;
         body += `<g transform="translate(${cx} ${cy}) rotate(${ang.toFixed(2)})"${live && ['R', 'POT'].includes(e.t) ? vcol((va + vb) / 2) + ' class="livebody"' : ''}>${art}</g>`;
+        if (['V', 'E', 'H'].includes(e.t)) { const k = e.t === 'V' ? 6.5 : 7.5; body += Pth(`M${(cx + ux * k - 3.3).toFixed(1)} ${(cy + uy * k).toFixed(1)}h6.6`, 'thin'); } /* the minus stays level */
+        if (e.t === 'VAC') { /* the sine stays upright; + marks the first terminal */ body += Pth(`M${cx - 8} ${cy}c3-9 5-9 8 0s5 9 8 0`); const ox = cx - ux * 24 - uy * 10, oy = cy - uy * 24 + ux * 10; body += txt(ox, oy + 5, '+', 'middle', 'pol'); }
         if (e.t === 'AM' || e.t === 'VM' || e.t === 'GAL') body += txt(cx, cy + 5, { AM: 'A', VM: 'V', GAL: 'G' }[e.t], 'middle', 'meter');
       } else body += `<circle class="s term" cx="${a[0]}" cy="${a[1]}" r="3"/><circle class="s term" cx="${b[0]}" cy="${b[1]}" r="3"/>`;
       body += '</g>';
@@ -171,7 +180,7 @@
       /* labels */
       const horiz = Math.abs(dx) >= Math.abs(dy) * 1.5, diag = !horiz && Math.abs(dx) > 1;
       const vt = valText(e), nmT = eo.name !== undefined ? eo.name : ['AM', 'VM', 'GAL', 'OPEN'].includes(e.t) && !vt ? '' : eo.show !== undefined && ['E', 'F', 'G', 'H'].includes(e.t) ? '' : e.name;
-      const off = { V: 20, I: 20, E: 20, F: 20, G: 20, H: 20, C: 17, BAT: 18, AM: 19, VM: 19, GAL: 19, LAMP: 19, SW: 16, X: 14, OPEN: 8 }[e.t] || 14;
+      const off = { V: 20, I: 20, VAC: 21, IAC: 20, Z: 14, E: 20, F: 20, G: 20, H: 20, C: 17, BAT: 18, AM: 19, VM: 19, GAL: 19, LAMP: 19, SW: 16, X: 14, OPEN: 8 }[e.t] || 14;
       const hide = eo.nolabel !== undefined, parts = hide ? [] : [[nmT, true], [vt, false]].filter(p => p[0]);
       const fl = eo.flip !== undefined;
       if (horiz) {
@@ -186,7 +195,7 @@
         parts.forEach((p, i) => label(cx + (fl ? -nx : nx), cy + yy + (i - (parts.length - 1) / 2) * 17, p[0], s, p[1] ? '' : 'val', p[1]));
       }
       if (eo.v !== undefined) { /* + label - on the side away from the name */
-        const d = { V: 24, I: 26, C: 25, LAMP: 26, AM: 26, VM: 26, GAL: 26 }[e.t] || (e.t === 'OPEN' ? 0 : 20), sgn = fl ? -1 : 1, k = Math.min(len / 2 - 5, 27), rv = eo.vrev !== undefined ? -1 : 1;
+        const d = { V: 24, I: 26, VAC: 28, IAC: 26, C: 25, LAMP: 26, AM: 26, VM: 26, GAL: 26 }[e.t] || (e.t === 'OPEN' ? 0 : 20), sgn = fl ? -1 : 1, k = Math.min(len / 2 - 5, 27), rv = eo.vrev !== undefined ? -1 : 1;
         const px = horiz ? cx - ux * k * rv : cx - sgn * d, py = horiz ? cy + sgn * d : cy - uy * k * rv;
         const qx = horiz ? cx + ux * k * rv : px, qy = horiz ? py : cy + uy * k * rv;
         labels += txt(px, py + 5, '+', 'middle', 'pol') + txt(qx, qy + 5, '−', 'middle', 'pol'); ext(px, py, 6, 8); ext(qx, qy, 6, 8);

@@ -19,6 +19,7 @@
   };
   /* 0.0047 -> '4.7 m' + unit */
   BCC.eng = function (x, unit = '', dig = 3) {
+    if (unit === '%') { const v = String(+x.toPrecision(dig)).replace('-', '−'); return typeof L !== 'undefined' && L === 'tr' ? '%' + v : v + ' %'; }
     if (!isFinite(x)) return x > 0 ? '∞ ' + unit : x < 0 ? '−∞ ' + unit : '–';
     const a = Math.abs(x);
     if (a < 1e-15) return '0' + (unit ? ' ' + unit : '');
@@ -116,6 +117,7 @@
         const p = I(e.n[0]), q = I(e.n[1]), k = e.b;
         switch (e.t) {
           case 'R': G(p, q, 1 / Math.max(e.val, 1e-9)); break;
+          case 'Z': G(p, q, 1 / Math.max(e.zr, 1e-3)); break; /* an impedance box only has a meaning in .ac() */
           case 'C':
             if (o.h) {
               const c = e.val, H = o.hist[e.name], tr = o.tr;
@@ -302,6 +304,7 @@
         i(name) {
           const e = names[name]; if (!e) throw new Error('no element ' + name);
           if (e.t === 'R') return (g(x, e.n[0]) - g(x, e.n[1])) / e.val;
+          if (e.t === 'Z') return (g(x, e.n[0]) - g(x, e.n[1])) / Math.max(e.zr, 1e-3);
           if (e.t === 'I') return srcVal(e, t);
           if (e.t === 'G') return e.val * (g(x, e.ctrl[0]) - g(x, e.ctrl[1]));
           if (e.t === 'F') return e.val * R.i(e.sense);
@@ -334,6 +337,7 @@
           const p = I(e.n[0]), q = I(e.n[1]), k = e.b;
           const S = e.kill ? [0, 0] : C.polar(e.ac || 0, e.ph || 0);
           if (e.t === 'R') G(p, q, 1 / Math.max(e.val, 1e-9));
+          else if (e.t === 'Z') { const y = C.inv([e.zr, e.zi]); G(p, q, y[0], y[1]); }
           else if (e.t === 'C') G(p, q, 0, w * e.val);
           else if (e.t === 'L') { branch(p, q, k); a(k, k, 0, -w * e.val); }
           else if (e.t === 'V') { branch(p, q, k); br[k] += S[0]; bi[k] += S[1]; }
@@ -344,7 +348,7 @@
           else if (e.t === 'G') { const c = e.ctrl.map(I); a(p, c[0], e.val); a(p, c[1], -e.val); a(q, c[0], -e.val); a(q, c[1], e.val); }
           else if (e.t === 'H' || e.t === 'F') {
             const s = names[e.sense];
-            const add = (r, f) => { if (s.b !== undefined) a(r, s.b, f); else if (s.t === 'R') { a(r, I(s.n[0]), f / s.val); a(r, I(s.n[1]), -f / s.val); } else if (s.t === 'C') { a(r, I(s.n[0]), 0, f * w * s.val); a(r, I(s.n[1]), 0, -f * w * s.val); } else throw new Error('cannot sense ' + s.name); };
+            const add = (r, f) => { if (s.b !== undefined) a(r, s.b, f); else if (s.t === 'R') { a(r, I(s.n[0]), f / s.val); a(r, I(s.n[1]), -f / s.val); } else if (s.t === 'Z') { const y = C.inv([s.zr, s.zi]); a(r, I(s.n[0]), f * y[0], f * y[1]); a(r, I(s.n[1]), -f * y[0], -f * y[1]); } else if (s.t === 'C') { a(r, I(s.n[0]), 0, f * w * s.val); a(r, I(s.n[1]), 0, -f * w * s.val); } else throw new Error('cannot sense ' + s.name); };
             if (e.t === 'H') { branch(p, q, k); add(k, -e.val); } else { add(p, e.val); add(q, -e.val); }
           } else if (e.t === 'OA') {
             const pl = I(e.n[1]), mi = I(e.n[2]); a(p, k, 1);
@@ -373,7 +377,7 @@
         const V = n => { const i = I(n); if (i === undefined) throw new Error('no node ' + n); return i < 0 ? [0, 0] : x[i]; };
         const R = {
           v: (p, q) => C.sub(V(p), q === undefined ? [0, 0] : V(q)),
-          i(name) { const e = names[name], d = R.v(e.n[0], e.n[1]); if (e.t === 'R') return C.mul(d, [1 / e.val, 0]); if (e.t === 'C') return C.mul(d, [0, w * e.val]); if (e.t === 'I') return C.polar(e.ac || 0, e.ph || 0); if (e.t === 'XF' && e.ideal) return C.mul(x[e.b], [-e.ratio, 0]); return x[e.b]; },
+          i(name) { const e = names[name], d = R.v(e.n[0], e.n[1]); if (e.t === 'R') return C.mul(d, [1 / e.val, 0]); if (e.t === 'Z') return C.div(d, [e.zr, e.zi]); if (e.t === 'C') return C.mul(d, [0, w * e.val]); if (e.t === 'I') return C.polar(e.ac || 0, e.ph || 0); if (e.t === 'XF' && e.ideal) return C.mul(x[e.b], [-e.ratio, 0]); return x[e.b]; },
           i2: name => x[names[name].b + (names[name].ideal ? 0 : 1)],
           vd: name => R.v(names[name].n[0], names[name].n[1]),
           /* complex power absorbed, peak phasors: S = V I* / 2 */

@@ -10,20 +10,22 @@
 
   const tex = (BCC.tex = (s, display) => (root.katex ? root.katex.renderToString(s, { displayMode: !!display, throwOnError: false, strict: false, output: 'htmlAndMathml' }) : esc(s)));
   /* a displayed line; parts separated by \\qquad may wrap onto a new line on narrow screens */
-  const eqn = (BCC.eqn = s => { const out = ['']; let d = 0; for (let i = 0; i < s.length; i++) { if (s[i] === '{') d++; if (s[i] === '}') d--; if (!d && s.startsWith('\\qquad', i) && !/\\begin|\\left/.test(s)) { out.push(''); i += 5; } else out[out.length - 1] += s[i]; } return out.filter(x => x.trim()).map(x => tex(x, true)).join(' '); });
+  /* where the file of the chosen language is: lessons/s1.js or lessons/tr/s1.js */
+  BCC.path = f => (typeof L !== 'undefined' && L === 'tr' ? f.replace(/^(\w+)\//, '$1/tr/') : f);
+  const eqn = (BCC.eqn = s => { const out = ['']; let d = 0; for (let i = 0; i < s.length; i++) { if (s[i] === '{') d++; if (s[i] === '}') d--; if (!d && s.startsWith('\\qquad', i) && !/\\begin|\\left(?![a-z])/.test(s)) { out.push(''); i += 5; } else out[out.length - 1] += s[i]; } return out.filter(x => x.trim()).map((x, i) => (i && /^\s*(\\;|\\,|\{\})*\s*(=|\+|-|\\ge|\\le|\\approx|\\cdot)/.test(x) ? `<span class="cont">${tex(x, true)}</span>` : tex(x, true))).join(' '); });
   /* small markdown: $math$, **bold**, *italic*, `code`, lines starting "- " or "1. ", blank line = new paragraph */
   const inline = (BCC.inline = s => {
     const keep = []; const hold = h => { keep.push(h); return '\u0001' + (keep.length - 1) + '\u0002'; };
     s = String(s).replace(/\$([^$]+)\$/g, (_, m) => hold(tex(m))).replace(/`([^`]+)`/g, (_, m) => hold('<code>' + esc(m) + '</code>'));
     s = esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((#[^)]+|https?:[^)]+)\)/g, '<a href="$2">$1</a>');
     /* keep punctuation on the same line as the math before it */
-    s = s.replace(/(\u0001\d+\u0002[.,;:)?!]+)/g, '<span class="nb">$1</span>');
+    s = s.replace(/(\u0001\d+\u0002(?:['’][a-zçğıöşü]+[.,;:)?!]*|[.,;:)?!]+))/g, '<span class="nb">$1</span>');
     return s.replace(/\u0001(\d+)\u0002/g, (_, i) => keep[i]);
   });
   const md = (BCC.md = s => String(s).trim().split(/\n\s*\n/).map(p => {
     const ls = p.split('\n').map(l => l.trim());
     if (ls.every(l => /^- /.test(l))) return '<ul>' + ls.map(l => '<li>' + inline(l.slice(2)) + '</li>').join('') + '</ul>';
-    if (ls.every(l => /^\d+\. /.test(l))) return '<ol>' + ls.map(l => '<li>' + inline(l.replace(/^\d+\. /, '')) + '</li>').join('') + '</ol>';
+    if (ls.length > 1 && ls.every((l, i) => l.startsWith(i + 1 + '. '))) return '<ol>' + ls.map(l => '<li>' + inline(l.replace(/^\d+\. /, '')) + '</li>').join('') + '</ol>';
     return '<p>' + inline(ls.join(' ')) + '</p>';
   }).join(''));
 
@@ -33,18 +35,20 @@
   BCC.plot = function (o) {
     const small = root.innerWidth && root.innerWidth < 620; /* fewer units across on phones keeps the labels readable */
     const W = small ? 370 : 560, H = small ? Math.min(o.height || 300, 270) : o.height || 300, l = small ? 48 : 56, r = 16, t = 14, b = 44;
-    const X = v => l + ((v - o.x[0]) / (o.x[1] - o.x[0])) * (W - l - r), Y = v => H - b - ((v - o.y[0]) / (o.y[1] - o.y[0])) * (H - t - b);
+    const lg = o.logx, u = lg ? Math.log10 : v => v, X = v => l + ((u(v) - u(o.x[0])) / (u(o.x[1]) - u(o.x[0]))) * (W - l - r), Y = v => H - b - ((v - o.y[0]) / (o.y[1] - o.y[0])) * (H - t - b);
     let s = '';
     const cid = 'c' + ++uid;
-    nice(o.x[0], o.x[1], small ? 4 : 6).forEach(v => { s += `<path class="grid" d="M${X(v)} ${t}V${H - b}"/><text class="tick" x="${X(v)}" y="${H - b + 17}" text-anchor="middle">${String(v).replace('-', '−')}</text>`; });
+    const dec = []; if (lg) for (let e = Math.floor(u(o.x[0]) + 1e-9); e <= u(o.x[1]) + 1e-9; e++) for (let k = 1; k < 10; k++) { const v = k * Math.pow(10, e); if (v < o.x[0] * 0.999 || v > o.x[1] * 1.001) continue; if (k === 1) dec.push(v); else s += `<path class="grid fine" d="M${X(v)} ${t}V${H - b}"/>`; }
+    const si = v => (lg && v >= 1 ? BCC.eng(v, ' ').replace(/\s+/g, ' ').trim() : String(+v.toPrecision(3)));
+    (lg ? dec : nice(o.x[0], o.x[1], small ? 4 : 6)).forEach(v => { s += `<path class="grid" d="M${X(v)} ${t}V${H - b}"/><text class="tick" x="${X(v)}" y="${H - b + 17}" text-anchor="middle">${si(v).replace('-', '−')}</text>`; });
     nice(o.y[0], o.y[1], 5).forEach(v => { s += `<path class="grid" d="M${l} ${Y(v)}H${W - r}"/><text class="tick" x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${String(v).replace('-', '−')}</text>`; });
-    const ax = Math.max(o.x[0], Math.min(o.x[1], 0)), ay = Math.max(o.y[0], Math.min(o.y[1], 0));
+    const ax = lg ? o.x[0] : Math.max(o.x[0], Math.min(o.x[1], 0)), ay = Math.max(o.y[0], Math.min(o.y[1], 0));
     s += `<path class="axis" d="M${X(ax)} ${t}V${H - b}M${l} ${Y(ay)}H${W - r}"/><clipPath id="${cid}"><rect x="${l}" y="${t - 3}" width="${W - l - r}" height="${H - t - b + 6}"/></clipPath>`;
     (o.h || []).forEach(q => { s += `<path class="guide" d="M${l} ${Y(q.y)}H${W - r}"/>` + (q.label ? `<text class="gl" x="${W - r - 4}" y="${Y(q.y) - 6}" text-anchor="end">${BCC.subLabel(q.label)}</text>` : ''); });
     (o.v || []).forEach(q => { s += `<path class="guide" d="M${X(q.x)} ${t}V${H - b}"/>` + (q.label ? `<text class="gl" x="${X(q.x) + 5}" y="${t + 12}">${BCC.subLabel(q.label)}</text>` : ''); });
     s += `<g clip-path="url(#${cid})">`;
     o.series.forEach((q, i) => {
-      const p = q.pts || Array.from({ length: 281 }, (_, k) => { const x = o.x[0] + ((o.x[1] - o.x[0]) * k) / 280; return [x, q.f(x)]; });
+      const p = q.pts || Array.from({ length: 281 }, (_, k) => { const x = lg ? Math.pow(10, u(o.x[0]) + ((u(o.x[1]) - u(o.x[0])) * k) / 280) : o.x[0] + ((o.x[1] - o.x[0]) * k) / 280; return [x, q.f(x)]; });
       s += `<path class="ser c${q.c || i + 1}${q.dash ? ' dash' : ''}" d="${p.filter(z => isFinite(z[1])).map((z, k) => (k ? 'L' : 'M') + X(z[0]).toFixed(1) + ' ' + Y(Math.max(-1e6, Math.min(1e6, z[1]))).toFixed(1)).join('')}"/>`;
     });
     s += '</g>';
@@ -55,9 +59,26 @@
     return `<div class="plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.alt || (o.yl || '') + ' against ' + (o.xl || ''))}">${s}</svg>${leg}</div>`;
   };
 
+  /* ---------- phasor diagrams ----------
+     {items:[{m, a (degrees), name, c:1-5, from: index of the arrow whose tip it starts at, dash}], max, alt, cap} */
+  BCC.phasor = function (o) {
+    const S = 340, c = S / 2, rad = Math.PI / 180, tips = [];
+    const it = o.items.map(q => { const b = q.from !== undefined ? tips[q.from] : [0, 0], t = [b[0] + q.m * Math.cos(q.a * rad), b[1] + q.m * Math.sin(q.a * rad)]; tips.push(t); return Object.assign({ b, t }, q); });
+    const mx = o.max || Math.max(...it.flatMap(q => [Math.abs(q.t[0]), Math.abs(q.t[1]), Math.abs(q.b[0]), Math.abs(q.b[1])])) || 1, k = (c - 42) / mx, X = p => c + p[0] * k, Y = p => c - p[1] * k;
+    let s = `<path class="axis" d="M12 ${c}H${S - 12}M${c} 12V${S - 12}"/><text class="tick" x="${S - 12}" y="${c + 18}" text-anchor="end">real</text><text class="tick" x="${c + 7}" y="20">imaginary</text>`;
+    [0.5, 1].forEach(f => { s += `<circle class="grid" cx="${c}" cy="${c}" r="${(mx * k * f).toFixed(1)}" fill="none"/>`; });
+    it.forEach((q, i) => {
+      const [x1, y1, x2, y2] = [X(q.b), Y(q.b), X(q.t), Y(q.t)], L = Math.hypot(x2 - x1, y2 - y1), col = q.c || (i % 5) + 1; if (L < 1) return;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = Math.min(12, L * 0.6), w = h * 0.42;
+      s += `<path class="ser c${col}${q.dash ? ' dash' : ''}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${(x2 - ux * h * 0.8).toFixed(1)} ${(y2 - uy * h * 0.8).toFixed(1)}"/><path class="ahead c${col}" d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(x2 - ux * h - uy * w).toFixed(1)} ${(y2 - uy * h + ux * w).toFixed(1)}L${(x2 - ux * h + uy * w).toFixed(1)} ${(y2 - uy * h - ux * w).toFixed(1)}z"/>`;
+      if (q.name) { const mid = q.from !== undefined, px = mid ? (x1 + x2) / 2 - uy * 16 : x2 + ux * 15, py = mid ? (y1 + y2) / 2 + ux * 16 : y2 + uy * 15; s += `<text class="ml" x="${px.toFixed(1)}" y="${(py + 5).toFixed(1)}" text-anchor="${mid ? 'middle' : ux > 0.35 ? 'start' : ux < -0.35 ? 'end' : 'middle'}">${BCC.subLabel(q.name)}</text>`; }
+    });
+    return `<div class="plot phasor"><svg viewBox="-22 -4 ${S + 44} ${S + 8}" role="img" aria-label="${esc(o.alt || 'Phasor diagram: ' + it.map(q => `${q.name || 'arrow'} ${+q.m.toPrecision(3)} at ${+q.a.toFixed(1)} degrees`).join(', '))}">${s}</svg></div>`;
+  };
+
   /* ---------- number entry ---------- */
   const near = (BCC.near = (v, a, tol) => Math.abs(v - a) <= Math.max(Math.abs(a) * (tol || 0.02), 1e-9 + (a === 0 ? 1e-3 : 0)));
-  const siScale = u => { const m = /^([GMkmuµnp])(?=[ΩVAWFHJCs]|Hz)/.exec(u || ''); return m ? { G: 1e9, M: 1e6, k: 1e3, m: 1e-3, u: 1e-6, 'µ': 1e-6, n: 1e-9, p: 1e-12 }[m[1]] : 1; };
+  const siScale = u => { const m = /^([GMkmuµnp])(?=[ΩVAWFHJCS]|s$|s\b|Hz|rad)/.exec(u || ''); return m ? { G: 1e9, M: 1e6, k: 1e3, m: 1e-3, u: 1e-6, 'µ': 1e-6, n: 1e-9, p: 1e-12 }[m[1]] : 1; };
   /* reads '4.7', '4,7', '4.7k' (then converted to the asked unit), '47/10' */
   BCC.readNum = function (s, unit) {
     s = String(s).trim().replace(/[−–]/g, '-').replace(/\s+/g, ' ');
@@ -120,7 +141,7 @@
     const id = later(() => {});
     const cb = (i, ok) => { if (ok) got[i] = 1; if (Object.keys(got).length === need) { const el = document.getElementById(id); el.classList.add('done'); el.querySelector('.state').textContent = 'Solved'; if (key && BCC.store) BCC.store.solve(key, peek); if (o.onsolve) o.onsolve(); } };
     return `<article class="problem lv${p.level || 0}${done ? ' done' : ''}" id="${id}"><header><h3>${o.n ? o.n + '. ' : ''}${inline(p.title)}</h3><span class="state">${done ? 'Solved' : ''}</span></header>` +
-      (p.src ? `<p class="src">${inline(p.src)}</p>` : '') + md(p.text) + (p.fig ? fig(p) : '') + (p.plot ? BCC.plot(p.plot) : '') +
+      (p.src ? `<p class="src">${inline(p.src)}</p>` : '') + md(p.text) + (p.fig ? fig(p) : '') + (p.plot ? BCC.plot(p.plot) : '') + (p.phasor ? BCC.phasor(p.phasor) : '') +
       p.ask.map((a, i) => BCC.question(a, i, cb, { n: need > 1 ? '(' + 'abcdefg'[i] + ')' : '' })).join('') +
       (p.hints && p.hints.length ? `<div class="hints">${p.hints.map((h, i) => `<details><summary>Hint ${p.hints.length > 1 ? i + 1 : ''}</summary>${md(h)}</details>`).join('')}</div>` : '') +
       `<details class="sol"><summary>Solution, step by step</summary>${BCC.steps(p.steps, { first: () => { peek = true; } })}${p.check_note ? `<div class="sanity"><b>Check it another way.</b> ${inline(p.check_note)}</div>` : ''}</details></article>`;
@@ -136,12 +157,13 @@
   BCC.explore = function (x) {
     const id = later(el => {
       const P = {}; x.params.forEach(q => (P[q.k] = q.val));
-      const out = el.querySelector('.xout'), nt = el.querySelector('.xnote'), rd = el.querySelector('.xread'), pl = el.querySelector('.xplot');
+      const out = el.querySelector('.xout'), nt = el.querySelector('.xnote'), rd = el.querySelector('.xread'), pl = el.querySelector('.xplot'), ph = el.querySelector('.xphasor');
       const draw = () => {
         const src = x.circuit && x.circuit(P); let sim = null;
         if (src) { out.innerHTML = BCC.schem(src, { live: x.live !== false, alt: x.alt, novolts: x.novolts }); try { sim = BCC.sim(src); } catch (e) { sim = null; } }
         if (x.read) rd.innerHTML = x.read(P, sim).map(r => `<div><dt>${inline(r[0])}</dt><dd>${typeof r[1] === 'number' ? BCC.eng(r[1], r[2] || '') : inline(r[1])}</dd></div>`).join('');
         if (x.plot) pl.innerHTML = BCC.plot(x.plot(P, sim));
+        if (x.phasor) ph.innerHTML = BCC.phasor(x.phasor(P, sim));
         if (x.note) nt.innerHTML = inline(x.note(P, sim));
       };
       x.params.forEach(q => {
@@ -153,16 +175,16 @@
       });
       draw();
     });
-    return `<section class="explore" id="${id}" aria-label="${esc(x.title || 'Try it')}"><h3>${inline(x.title || 'Try it')}</h3>${x.text ? md(x.text) : ''}<div class="xgrid"><div class="xout"></div><div class="xside"><div class="xctl">${x.params.map(q => q.options ? `<fieldset><legend>${inline(q.label)}</legend>${q.options.map((z, i) => `<label class="radio"><input type="radio" name="${id}${q.k}" value="${i}"${z[1] === q.val ? ' checked' : ''}>${inline(z[0])}</label>`).join('')}</fieldset>` : `<label class="slider"><span>${inline(q.label)}</span><output data-o="${q.k}"></output><input type="range" data-k="${q.k}" min="${q.log ? Math.log10(q.min) : q.min}" max="${q.log ? Math.log10(q.max) : q.max}" step="${q.log ? 0.01 : q.step || 'any'}" value="${q.log ? Math.log10(q.val) : q.val}" aria-label="${esc(q.label.replace(/\$/g, ''))}"></label>`).join('')}</div><dl class="xread" aria-live="polite"></dl></div></div>${x.plot ? '<div class="xplot"></div>' : ''}<p class="xnote" aria-live="polite"></p></section>`;
+    return `<section class="explore" id="${id}" aria-label="${esc(x.title || 'Try it')}"><h3>${inline(x.title || 'Try it')}</h3>${x.text ? md(x.text) : ''}<div class="xgrid"><div class="xout"></div><div class="xside"><div class="xctl">${x.params.map(q => q.options ? `<fieldset><legend>${inline(q.label)}</legend>${q.options.map((z, i) => `<label class="radio"><input type="radio" name="${id}${q.k}" value="${i}"${z[1] === q.val ? ' checked' : ''}>${inline(z[0])}</label>`).join('')}</fieldset>` : `<label class="slider"><span>${inline(q.label)}</span><output data-o="${q.k}"></output><input type="range" data-k="${q.k}" min="${q.log ? Math.log10(q.min) : q.min}" max="${q.log ? Math.log10(q.max) : q.max}" step="${q.log ? 0.01 : q.step || 'any'}" value="${q.log ? Math.log10(q.val) : q.val}" aria-label="${esc(q.label.replace(/\$/g, ''))}"></label>`).join('')}</div><dl class="xread" aria-live="polite"></dl></div></div>${x.phasor ? '<div class="xphasor"></div>' : ''}${x.plot ? '<div class="xplot"></div>' : ''}<p class="xnote" aria-live="polite"></p></section>`;
   };
 
   BCC.videos = BCC.videos || {};
   BCC.video = function (b) {
     const v = BCC.videos[b.video]; /* looked up now, because videos.js loads after this file */
     if (!v) return BCC.dev ? `<p class="note">[video ${esc(b.video)}]</p>` : '';
-    return `<figure class="vid"><video controls preload="none" playsinline poster="videos/${b.video}.jpg" aria-label="${esc(v.title)}"><source src="videos/${b.video}.mp4" type="video/mp4"></video><figcaption><b>${esc(v.title)}</b> <span>${esc(v.length)}, no sound; everything is written on screen.</span><details><summary>Read what the video says</summary>${v.script.map(s => '<p>' + inline(s) + '</p>').join('')}</details></figcaption></figure>`;
+    return `<figure class="vid"><video controls preload="none" playsinline poster="${BCC.path(`videos/${b.video}.jpg`)}" aria-label="${esc(v.title)}"><source src="${BCC.path(`videos/${b.video}.mp4`)}" type="video/mp4"></video><figcaption><b>${esc(v.title)}</b> <span>${esc(v.length)}, no sound; everything is written on screen.</span><details><summary>Read what the video says</summary>${v.script.map(s => '<p>' + inline(s) + '</p>').join('')}</details></figcaption></figure>`;
   };
-  BCC.iso = b => `<figure class="iso"><iframe src="figures/${b.iso}.html${document.documentElement.dataset.theme === 'dark' ? '' : '?light'}" title="${esc(b.alt || 'Interactive figure')}" loading="lazy" style="aspect-ratio:${b.ratio || '3/2'}"></iframe>${b.cap ? `<figcaption>${inline(b.cap)}</figcaption>` : ''}</figure>`;
+  BCC.iso = b => `<figure class="iso"><iframe src="${BCC.path(`figures/${b.iso}.html`)}${document.documentElement.dataset.theme === 'dark' ? '' : '?light'}" title="${esc(b.alt || 'Interactive figure')}" loading="lazy" style="aspect-ratio:${b.ratio || '3/2'}"></iframe>${b.cap ? `<figcaption>${inline(b.cap)}</figcaption>` : ''}</figure>`;
 
   const block = (BCC.block = function (b) {
     if (typeof b === 'string') return md(b);
@@ -175,6 +197,7 @@
     if (b.iso) return BCC.iso(b);
     if (b.explore) return BCC.explore(b.explore);
     if (b.plot) return `<figure class="fig">${BCC.plot(b.plot)}${b.cap ? `<figcaption>${inline(b.cap)}</figcaption>` : ''}</figure>`;
+    if (b.phasor) return `<figure class="fig">${BCC.phasor(b.phasor)}${b.cap ? `<figcaption>${inline(b.cap)}</figcaption>` : ''}</figure>`;
     if (b.key) return `<div class="key">${md(b.key)}</div>`;
     if (b.trap) return `<div class="trap"><b>Common trap.</b> ${md(b.trap)}</div>`;
     if (b.ask) return `<div class="quick"><h3>Quick check</h3>${BCC.question(b.ask, 0)}</div>`;

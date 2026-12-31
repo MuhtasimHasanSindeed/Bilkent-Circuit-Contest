@@ -1,4 +1,4 @@
-/* Six games with levels. All answers come from the circuit solver. */
+/* Round 1 games. All answers come from the circuit solver. */
 (function (root) {
   const BCC = root.BCC, esc = BCC.esc, G = {};
   const rnd = n => Math.floor(Math.random() * n), pick = a => a[rnd(a.length)];
@@ -82,20 +82,20 @@
     { t: 'Capacitors at rest', f: () => ({ src: `V1 V 0,0 0,4 ${pick(VV)} flip\nR1 R 0,0 5,0 ${pick(E)}k\nR2 R 5,0 5,4 ${pick(E)}k\nC1 C 5,0 10,0 ${pick([1, 2, 5])}u v="v_C"\nR3 R 10,0 10,4 ${pick(E)}k\nI1 I 14,4 14,0 ${pick([1, 2, 3])}m\nW 10,0 14,0\nW 0,4 14,4\nGND 5,4`, q: 'The circuit has been connected for a long time. What is $v_C$?', u: 'V', g: s => s.dc().vd('C1') }) },
   ];
   G.solve = {
-    name: 'Solve it', skill: 'Fast, correct circuit solving', session: 3, how: 'A new random circuit every time. Get four right to finish a level. If you miss, you see the solved circuit with its currents before the next one.',
-    levels: SOLVE, make(lv) { for (let k = 0; k < 4000; k++) { const c = SOLVE[lv].f(); try { const a = c.g(BCC.sim(c.src)); if (nice(a)) { c.a = a; return c; } } catch (e) {} } throw new Error('no circuit'); },
+    name: 'Solve it', skill: 'Fast, correct circuit solving', session: 3, how: 'A new random circuit every time. Get four right to finish a level. After each one you see the solved circuit with its currents.',
+    levels: SOLVE, make(lv) { for (let k = 0; k < 4000; k++) { const c = this.levels[lv].f(); try { const a = c.g(BCC.sim(c.src)); if ((c.nice || nice)(a)) { c.a = a; return c; } } catch (e) {} } throw new Error('no circuit'); },
     play(el, lv, win) {
       let ok = 0, c;
       el.innerHTML = `<p class="gcount" aria-live="polite"></p><div class="gfig"></div><div class="gq"></div><p class="gmsg" role="status" aria-live="polite"></p><div class="row"><button class="btn" type="button" id="gn" hidden>Next circuit</button></div>`;
       const next = () => {
-        c = this.make(lv); let tries = 0; el.querySelector('.gcount').textContent = `${SOLVE[lv].t}: ${ok} of 4 right`;
+        c = this.make(lv); let tries = 0; el.querySelector('.gcount').textContent = `${this.levels[lv].t}: ${ok} of 4 right`;
         el.querySelector('.gfig').innerHTML = BCC.schem(c.src, { alt: 'Random circuit: ' + c.src.replace(/\n/g, '; '), scale: 1.1 }); say(el.querySelector('.gmsg'), '', ''); el.querySelector('#gn').hidden = true;
         el.querySelector('.gq').innerHTML = BCC.question({ q: c.q, ans: c.a, unit: c.u }, 0, (i, good) => {
           const m = el.querySelector('.gmsg');
           if (el.querySelector('#gn').hidden === false) return;
-          if (good) { ok++; el.querySelector('.gcount').textContent = `${SOLVE[lv].t}: ${ok} of 4 right`; if (ok === 4) { say(m, 'yes', '<b>Level finished.</b> Keep going if you like, or pick the next level.'); win(); } }
-          else if (++tries >= 2) say(m, 'no', `The answer is ${BCC.eng(c.a)} ${c.u}. Study the solved circuit, then try another one.`); else return;
-          try { el.querySelector('.gfig').innerHTML = BCC.schem(c.src, { live: true, alt: 'The same circuit solved', scale: 1.1 }); } catch (e) {}
+          if (good) { ok++; el.querySelector('.gcount').textContent = `${this.levels[lv].t}: ${ok} of 4 right`; if (ok === 4) { say(m, 'yes', '<b>Level finished.</b> Keep going if you like, or pick the next level.'); win(); } }
+          else if (++tries >= 2) say(m, 'no', `The answer is ${BCC.eng(c.a)} ${c.u}. ${c.sol ? 'Read how it goes, then try another one.' : 'Study the solved circuit, then try another one.'}`); else return;
+          if (c.sol) m.insertAdjacentHTML('beforeend', `<div class="eq">${BCC.eqn(c.sol(c.a))}</div>`); else try { el.querySelector('.gfig').innerHTML = BCC.schem(c.src, { live: true, alt: 'The same circuit solved', scale: 1.1 }); } catch (e) {}
           el.querySelector('#gn').hidden = false; el.querySelectorAll('.gq input,.gq button').forEach(z => (z.disabled = true)); el.querySelector('#gn').focus();
         }); BCC.hydrate();
       };
@@ -176,9 +176,9 @@
     truth(L) { const s = BCC.sim(L.src).tran({ T: L.tau * 1e-3 * 8, n: 1600 }); return { x0: L.g(s.frames[0]), x1: L.g(s.end), t: s.t.map(z => z * 1e3), y: s.frames.map(L.g) }; },
     play(el, lv, win) {
       const L = this.levels[lv], T = this.truth(L), mx = L.max || 15, u = L.unit || 'V';
-      el.innerHTML = `<div class="gfig">${BCC.schem(L.src, { alt: 'Switched RC circuit', scale: 1.1 })}</div><p>Predict ${BCC.inline(L.name)} for $t > 0$.</p>`.replace('$t > 0$', BCC.tex('t>0')) + `<div class="three">${[['x0', 'Value just after the switch', 0, mx, L.step || .5, u], ['x1', 'Final value', 0, mx, L.step || .5, u], ['tau', 'Time constant', 1, 40, 1, 'ms']].map(q => `<label class="slider"><span>${q[1]}</span><output id="o${q[0]}"></output><input type="range" id="${q[0]}" min="${q[2]}" max="${q[3]}" step="${q[4]}" value="${q[0] === 'tau' ? 20 : mx / 2}" data-u="${q[5]}"></label>`).join('')}</div><div class="gplot"></div><div class="row"><button class="btn" type="button" id="pc">Compare with the true curve</button></div><p class="gmsg" role="status" aria-live="polite"></p>`;
+      el.innerHTML = `<div class="gfig">${BCC.schem(L.src, { alt: 'Switched circuit', scale: 1.1 })}</div><p>Predict ${BCC.inline(L.name)} for $t > 0$.</p>`.replace('$t > 0$', BCC.tex('t>0')) + `<div class="three">${[['x0', 'Value just after the switch', L.min || 0, mx, L.step || .5, u], ['x1', 'Final value', L.min || 0, mx, L.step || .5, u], ['tau', 'Time constant', 1, 40, 1, 'ms']].map(q => `<label class="slider"><span>${q[1]}</span><output id="o${q[0]}"></output><input type="range" id="${q[0]}" min="${q[2]}" max="${q[3]}" step="${q[4]}" value="${q[0] === 'tau' ? 20 : L.min ? 0 : mx / 2}" data-u="${q[5]}"></label>`).join('')}</div><div class="gplot"></div><div class="row"><button class="btn" type="button" id="pc">Compare with the true curve</button></div><p class="gmsg" role="status" aria-live="polite"></p>`;
       const v = id => +el.querySelector('#' + id).value; let show = false;
-      const draw = () => { ['x0', 'x1', 'tau'].forEach(i => { const e = el.querySelector('#' + i), t = +(+e.value).toFixed(2) + ' ' + e.dataset.u; el.querySelector('#o' + i).textContent = t; e.setAttribute('aria-valuetext', t); }); const X = L.tau * 5; el.querySelector('.gplot').innerHTML = BCC.plot({ x: [0, X], y: [0, mx * 1.05], xl: 't (ms)', yl: `value (${u})`, alt: 'Your predicted curve' + (show ? ' and the true curve' : ''), legend: 1, series: [{ name: 'your prediction', f: t => v('x1') + (v('x0') - v('x1')) * Math.exp(-t / v('tau')), dash: show, c: 1 }].concat(show ? [{ name: 'true curve', pts: T.t.map((t, i) => [t, T.y[i]]).filter(p => p[0] <= X), c: 2 }] : []) }); };
+      const draw = () => { ['x0', 'x1', 'tau'].forEach(i => { const e = el.querySelector('#' + i), t = +(+e.value).toFixed(2) + ' ' + e.dataset.u; el.querySelector('#o' + i).textContent = t; e.setAttribute('aria-valuetext', t); }); const X = L.tau * 5; el.querySelector('.gplot').innerHTML = BCC.plot({ x: [0, X], y: [(L.min || 0) * 1.05, mx * 1.05], xl: 't (ms)', yl: `value (${u})`, alt: 'Your predicted curve' + (show ? ' and the true curve' : ''), legend: 1, series: [{ name: 'your prediction', f: t => v('x1') + (v('x0') - v('x1')) * Math.exp(-t / v('tau')), dash: show, c: 1 }].concat(show ? [{ name: 'true curve', pts: T.t.map((t, i) => [t, T.y[i]]).filter(p => p[0] <= X), c: 2 }] : []) }); };
       el.querySelectorAll('input').forEach(i => i.addEventListener('input', draw)); draw();
       el.querySelector('#pc').onclick = () => {
         show = true; draw(); const e0 = Math.abs(v('x0') - T.x0) <= mx * .021, e1 = Math.abs(v('x1') - T.x1) <= mx * .021, et = Math.abs(v('tau') - L.tau) <= L.tau * .06, m = el.querySelector('.gmsg');
@@ -215,7 +215,7 @@
   BCC.G = G;
   BCC.gamesPage = function (id, at) {
     const D = BCC.store.d, g = G[id];
-    if (!g) return BCC.put(`<div class="wrap page"><h1>Games</h1><p class="sub">Each game trains one skill that the exam rewards. Levels get harder, and you can start anywhere.</p><ul class="blist">${Object.keys(G).map(k => { const n = G[k].levels.length, d = Object.keys(D.games).filter(z => z.startsWith(k + '.')).length; return `<li><a href="#/games/${k}"><strong>${G[k].name}</strong><span>${G[k].skill}. Goes with session ${G[k].session}.</span><span class="cl">${d} of ${n} levels</span></a></li>`; }).join('')}</ul></div>`, 'Games');
+    if (!g) return BCC.put(`<div class="wrap page"><h1>Games</h1><p class="sub">Each game trains one skill that the exam rewards. Levels get harder, and you can start anywhere.</p>${BCC.ROUNDS.map(r => `<section class="rgroup"><h2>Round ${r.n}</h2><ul class="blist">${Object.keys(G).filter(k => (G[k].round || 1) === r.n).map(k => { const n = G[k].levels.length, d = Object.keys(D.games).filter(z => z.startsWith(k + '.')).length; return `<li><a href="#/games/${k}"><strong>${G[k].name}</strong><span>${G[k].skill}. Goes with session ${G[k].session}.</span><span class="cl">${d} of ${n} levels</span></a></li>`; }).join('')}</ul></section>`).join('')}</div>`, 'Games');
     const n = g.levels.length, first = [...Array(n).keys()].find(i => !D.games[id + '.' + i]), lv = Math.max(0, Math.min(n - 1, at !== undefined ? at - 1 || 0 : first === undefined ? 0 : first));
     BCC.put(`<div class="wrap page game"><p><a href="#/games">All games</a></p><h1>${g.name}</h1><p class="sub">${esc(g.how)}</p><nav class="lvls" aria-label="Levels">${g.levels.map((_, i) => `<a href="#/games/${id}/${i + 1}"${i === lv ? ' aria-current="page"' : ''} class="${D.games[id + '.' + i] ? 'done' : ''}">Level ${i + 1}<span class="vh">${D.games[id + '.' + i] ? ', finished' : ''}</span></a>`).join('')}</nav><section id="stage" aria-label="Level ${lv + 1}"></section><p class="gnext" hidden>${lv + 1 < n ? `<a class="btn" href="#/games/${id}/${lv + 2}">Go to level ${lv + 2}</a>` : '<a class="btn" href="#/games">That was the last level. Choose another game</a>'}</p></div>`, g.name);
     g.play(document.getElementById('stage'), lv, () => { BCC.store.game(id + '.' + lv, 1); document.querySelector('.gnext').hidden = false; document.querySelectorAll('.lvls a')[lv].classList.add('done'); });
