@@ -102,17 +102,17 @@
           const ok = +b.dataset.k === a.answer;
           el.querySelectorAll('.opt').forEach(z => { z.classList.remove('is-right', 'is-wrong'); z.setAttribute('aria-pressed', z === b); });
           b.classList.add(ok ? 'is-right' : 'is-wrong');
-          say(ok, (ok ? '<b>Doğru.</b> ' : '<b>Bu değil.</b> ') + (ok ? inline(a.why || '') : inline((a.wrong && a.wrong[+b.dataset.k]) || 'Bir daha bak ve başka bir seçeneği dene.')));
+          say(ok, (ok ? '<b>Doğru.</b> ' : '<b>Yanlış seçenek.</b> ') + (ok ? inline(a.why || '') : inline((a.wrong && a.wrong[+b.dataset.k]) || 'Soruyu yeniden inceleyip başka bir seçenek işaretleyiniz.')));
         }));
       } else {
         const inp = el.querySelector('input');
         const go = () => {
           const v = BCC.readNum(inp.value, a.unit);
-          if (!isFinite(v)) { fb.innerHTML = 'Bir sayı yaz, örneğin 4.7 ya da 4,7.'; el.classList.remove('right', 'wrong'); return; }
+          if (!isFinite(v)) { fb.innerHTML = 'Bir sayı giriniz, örneğin 4.7 veya 4,7.'; el.classList.remove('right', 'wrong'); return; }
           const ok = near(v, a.ans, a.tol);
           let h = '';
-          if (!ok) { if (near(-v, a.ans, a.tol) && a.ans) h = 'Büyüklük doğru ama işaret yanlış. Okun yönünü ya da + işaretini kontrol et.'; else { const r = Math.abs(v / a.ans), k = Math.log10(r); if (a.ans && Math.abs(k) > 0.9 && Math.abs(k - Math.round(k)) < 0.008) h = `On katı ya da onda biri gibi bir kayma var. Cevap ${esc(a.unit || 'gösterilen birim')} cinsinden isteniyor.`; else if (a.ans && (Math.abs(r - 2) < 0.03 || Math.abs(r - 0.5) < 0.01)) h = 'İki kat ya da yarı yarıya bir fark var.'; else h = 'Denklemlerini kontrol edip yeniden dene.'; } }
-          say(ok, ok ? '<b>Doğru.</b> ' + inline(a.why || '') : '<b>Henüz değil.</b> ' + h);
+          if (!ok) { if (near(-v, a.ans, a.tol) && a.ans) h = 'Büyüklük doğru, işaret yanlıştır. Okun yönünü veya + işaretinin yerini kontrol ediniz.'; else { const r = Math.abs(v / a.ans), k = Math.log10(r); if (a.ans && Math.abs(k) > 0.9 && Math.abs(k - Math.round(k)) < 0.008) h = `Sonuçta 10’un bir kuvveti kadar hata vardır. Cevap ${esc(a.unit || 'gösterilen birim')} cinsinden istenmektedir.`; else if (a.ans && (Math.abs(r - 2) < 0.03 || Math.abs(r - 0.5) < 0.01)) h = 'Sonuç, doğru değerin iki katı veya yarısıdır.'; else h = 'Denklemleri kontrol edip yeniden deneyiniz.'; } }
+          say(ok, ok ? '<b>Doğru.</b> ' + inline(a.why || '') : '<b>Yanlış.</b> ' + h);
         };
         el.querySelector('.check').addEventListener('click', go);
         inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -120,7 +120,7 @@
     });
     const fid = id + 'i';
     return `<div class="q" id="${id}"><div class="qt">${o.n ? `<span class="qn">${o.n}</span>` : ''}<div>${md(a.q)}</div></div>` +
-      (a.options ? `<div class="opts" role="group" aria-label="Seçenekler">${a.options.map((t, k) => `<button type="button" class="opt" data-k="${k}" aria-pressed="false">${/^\s*\$[^$]+\$\s*$/.test(t) ? `<span aria-hidden="true">${inline(t)}</span><span class="vh">${esc(plain(t))}</span>` : inline(t)}</button>`).join('')}</div>` : `<div class="ans">${numField(fid, a.unit, 'Cevabın')}<button type="button" class="btn small check">Kontrol et</button></div>`) +
+      (a.options ? `<div class="opts" role="group" aria-label="Seçenekler">${a.options.map((t, k) => `<button type="button" class="opt" data-k="${k}" aria-pressed="false">${/^\s*\$[^$]+\$\s*$/.test(t) ? `<span aria-hidden="true">${inline(t)}</span><span class="vh">${esc(plain(t))}</span>` : inline(t)}</button>`).join('')}</div>` : `<div class="ans">${numField(fid, a.unit, 'Cevabınız')}<button type="button" class="btn small check">Kontrol et</button></div>`) +
       `<div class="fb" role="status" aria-live="polite"></div></div>`;
   };
 
@@ -132,7 +132,7 @@
       const show = k => { li.forEach((x, i) => (x.hidden = i >= k)); const adv = k > n; n = k; nx.hidden = al.hidden = n >= li.length; nx.textContent = n ? 'Sonraki adımı göster' : '1. adımı göster'; st.textContent = n ? `Adım ${n} / ${li.length}` : ''; if (adv && k && li[k - 1]) { li[k - 1].tabIndex = -1; li[k - 1].focus({ preventScroll: true }); } if (n >= li.length && o.done) o.done(); };
       nx.addEventListener('click', () => { show(n + 1); if (o.first) o.first(); }); al.addEventListener('click', () => { show(li.length); if (o.first) o.first(); }); show(0);
     });
-    return `<div class="steps" id="${id}"><ol>${list.map(s => `<li>${md(s[0])}${s[1] ? `<div class="eq">${eqn(s[1])}</div>` : ''}${s[2] ? fig({ fig: s[2], alt: s[3] || 'Bu adım için yeniden çizilmiş devre' }) : ''}</li>`).join('')}</ol><div class="row"><button type="button" class="btn small next">1. adımı göster</button><button type="button" class="btn small ghost all">Bütün adımları göster</button><span class="cnt" role="status"></span></div></div>`;
+    return `<div class="steps" id="${id}"><ol>${list.map(s => `<li>${md(s[0])}${s[1] ? `<div class="eq">${eqn(s[1])}</div>` : ''}${s[2] ? fig({ fig: s[2], alt: s[3] || 'Bu adım için yeniden çizilmiş devre' }) : ''}</li>`).join('')}</ol><div class="row"><button type="button" class="btn small next">1. adımı göster</button><button type="button" class="btn small ghost all">Tüm adımları göster</button><span class="cnt" role="status"></span></div></div>`;
   };
 
   /* full problem card */
@@ -145,7 +145,7 @@
       (p.src ? `<p class="src">${inline(p.src)}</p>` : '') + md(p.text) + (p.fig ? fig(p) : '') + (p.plot ? BCC.plot(p.plot) : '') + (p.phasor ? BCC.phasor(p.phasor) : '') +
       p.ask.map((a, i) => BCC.question(a, i, cb, { n: need > 1 ? '(' + 'abcdefg'[i] + ')' : '' })).join('') +
       (p.hints && p.hints.length ? `<div class="hints">${p.hints.map((h, i) => `<details><summary>İpucu ${p.hints.length > 1 ? i + 1 : ''}</summary>${md(h)}</details>`).join('')}</div>` : '') +
-      `<details class="sol"><summary>Adım adım çözüm</summary>${BCC.steps(p.steps, { first: () => { peek = true; } })}${p.check_note ? `<div class="sanity"><b>Başka yoldan kontrol.</b> ${inline(p.check_note)}</div>` : ''}</details></article>`;
+      `<details class="sol"><summary>Adım adım çözüm</summary>${BCC.steps(p.steps, { first: () => { peek = true; } })}${p.check_note ? `<div class="sanity"><b>Sağlama.</b> ${inline(p.check_note)}</div>` : ''}</details></article>`;
   };
 
   function fig(b) {
@@ -176,14 +176,14 @@
       });
       draw();
     });
-    return `<section class="explore" id="${id}" aria-label="${esc(x.title || 'Dene')}"><h3>${inline(x.title || 'Dene')}</h3>${x.text ? md(x.text) : ''}<div class="xgrid"><div class="xout"></div><div class="xside"><div class="xctl">${x.params.map(q => q.options ? `<fieldset><legend>${inline(q.label)}</legend>${q.options.map((z, i) => `<label class="radio"><input type="radio" name="${id}${q.k}" value="${i}"${z[1] === q.val ? ' checked' : ''}>${inline(z[0])}</label>`).join('')}</fieldset>` : `<label class="slider"><span>${inline(q.label)}</span><output data-o="${q.k}"></output><input type="range" data-k="${q.k}" min="${q.log ? Math.log10(q.min) : q.min}" max="${q.log ? Math.log10(q.max) : q.max}" step="${q.log ? 0.01 : q.step || 'any'}" value="${q.log ? Math.log10(q.val) : q.val}" aria-label="${esc(q.label.replace(/\$/g, ''))}"></label>`).join('')}</div><dl class="xread" aria-live="polite"></dl></div></div>${x.phasor ? '<div class="xphasor"></div>' : ''}${x.plot ? '<div class="xplot"></div>' : ''}<p class="xnote" aria-live="polite"></p></section>`;
+    return `<section class="explore" id="${id}" aria-label="${esc(x.title || 'Uygulama')}"><h3>${inline(x.title || 'Uygulama')}</h3>${x.text ? md(x.text) : ''}<div class="xgrid"><div class="xout"></div><div class="xside"><div class="xctl">${x.params.map(q => q.options ? `<fieldset><legend>${inline(q.label)}</legend>${q.options.map((z, i) => `<label class="radio"><input type="radio" name="${id}${q.k}" value="${i}"${z[1] === q.val ? ' checked' : ''}>${inline(z[0])}</label>`).join('')}</fieldset>` : `<label class="slider"><span>${inline(q.label)}</span><output data-o="${q.k}"></output><input type="range" data-k="${q.k}" min="${q.log ? Math.log10(q.min) : q.min}" max="${q.log ? Math.log10(q.max) : q.max}" step="${q.log ? 0.01 : q.step || 'any'}" value="${q.log ? Math.log10(q.val) : q.val}" aria-label="${esc(q.label.replace(/\$/g, ''))}"></label>`).join('')}</div><dl class="xread" aria-live="polite"></dl></div></div>${x.phasor ? '<div class="xphasor"></div>' : ''}${x.plot ? '<div class="xplot"></div>' : ''}<p class="xnote" aria-live="polite"></p></section>`;
   };
 
   BCC.videos = BCC.videos || {};
   BCC.video = function (b) {
     const v = BCC.videos[b.video]; /* looked up now, because videos.js loads after this file */
     if (!v) return BCC.dev ? `<p class="note">[video ${esc(b.video)}]</p>` : '';
-    return `<figure class="vid"><video controls preload="none" playsinline poster="${BCC.path(`videos/${b.video}.jpg`)}" aria-label="${esc(v.title)}"><source src="${BCC.path(`videos/${b.video}.mp4`)}" type="video/mp4"></video><figcaption><b>${esc(v.title)}</b> <span>${esc(v.length)}, sessiz; her şey ekranda yazıyor.</span><details><summary>Videoda anlatılanları oku</summary>${v.script.map(s => '<p>' + inline(s) + '</p>').join('')}</details></figcaption></figure>`;
+    return `<figure class="vid"><video controls preload="none" playsinline poster="${BCC.path(`videos/${b.video}.jpg`)}" aria-label="${esc(v.title)}"><source src="${BCC.path(`videos/${b.video}.mp4`)}" type="video/mp4"></video><figcaption><b>${esc(v.title)}</b> <span>${esc(v.length)}, sessiz; açıklamalar ekranda yazılıdır.</span><details><summary>Videonun yazılı anlatımı</summary>${v.script.map(s => '<p>' + inline(s) + '</p>').join('')}</details></figcaption></figure>`;
   };
   BCC.iso = b => `<figure class="iso"><iframe src="${BCC.path(`figures/${b.iso}.html`)}${document.documentElement.dataset.theme === 'dark' ? '' : '?light'}" title="${esc(b.alt || 'Etkileşimli şekil')}" loading="lazy" style="aspect-ratio:${b.ratio || '3/2'}"></iframe>${b.cap ? `<figcaption>${inline(b.cap)}</figcaption>` : ''}</figure>`;
 
@@ -201,7 +201,7 @@
     if (b.phasor) return `<figure class="fig">${BCC.phasor(b.phasor)}${b.cap ? `<figcaption>${inline(b.cap)}</figcaption>` : ''}</figure>`;
     if (b.key) return `<div class="key">${md(b.key)}</div>`;
     if (b.trap) return `<div class="trap"><b>Sık yapılan hata.</b> ${md(b.trap)}</div>`;
-    if (b.ask) return `<div class="quick"><h3>Hızlı kontrol</h3>${BCC.question(b.ask, 0)}</div>`;
+    if (b.ask) return `<div class="quick"><h3>Alıştırma</h3>${BCC.question(b.ask, 0)}</div>`;
     if (b.example) return `<div class="example"><h3>${inline('Çözümlü örnek: ' + b.example)}</h3>${b.text ? md(b.text) : ''}${b.fig2 ? fig({ fig: b.fig2, alt: b.alt }) : ''}<ol class="plain">${b.steps.map(s => `<li>${md(s[0])}${s[1] ? `<div class="eq">${eqn(s[1])}</div>` : ''}${s[2] ? fig({ fig: s[2], alt: s[3] || 'Yeniden çizilmiş devre' }) : ''}</li>`).join('')}</ol></div>`;
     if (b.table) return `<div class="tw"><table><thead><tr>${b.table[0].map(c => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${b.table.slice(1).map(r => `<tr>${r.map((c, i) => (i ? `<td>${inline(c)}</td>` : `<th scope="row">${inline(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
     if (b.html) return b.html;

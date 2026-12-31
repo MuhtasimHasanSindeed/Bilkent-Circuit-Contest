@@ -3,17 +3,17 @@
 (function (root) {
   const BCC = (root.BCC = root.BCC || {});
   BCC.SESSIONS = [
-    { id: 's1', round: 1, n: 1, title: 'Devrelerin dili', line: 'Yük, akım, gerilim, güç, Ohm yasası, özdirenç, işaret kuralı' },
-    { id: 's2', round: 1, n: 2, title: 'Kirchhoff yasaları ve eşdeğer direnç', line: 'KAY, KGY, bölücüler, köprüler, simetri, Y–Δ, küpler, merdivenler ve ızgaralar' },
+    { id: 's1', round: 1, n: 1, title: 'Devrelerin dili', line: 'Yük, akım, gerilim, güç, Ohm yasası, özdirenç, pasif işaret kuralı' },
+    { id: 's2', round: 1, n: 2, title: 'Kirchhoff yasaları ve eşdeğer direnç', line: 'KAY, KGY, bölücüler, köprüler, simetri, Y–Δ, küp, merdiven ve ızgara devreleri' },
     { id: 's3', round: 1, n: 3, title: 'Sistematik çözümleme', line: 'Düğüm gerilimleri, göz akımları, süperpozisyon, Millman, bağımlı kaynaklar' },
     { id: 's4', round: 1, n: 4, title: 'Eşdeğer devreler ve ölçme', line: 'Thévenin, Norton, maksimum güç, gerçek piller, ampermetre ve voltmetre' },
-    { id: 's5', round: 1, n: 5, title: 'Kondansatörler', line: 'Q = CV, depolanan enerji, dielektrikler, yük paylaşımı ve kaybolan enerji' },
-    { id: 's6', round: 1, n: 6, title: 'RC devrelerinde geçici rejim', line: 'Zaman sabiti, başlangıç değeri, son değer, art arda anahtarlamalar' },
-    { id: 's7', round: 1, n: 7, title: 'Doğrusal olmayan elemanlar', line: 'İdeal diyotlar, lambalar, yük doğruları ve karma sorulara yaklaşım' },
-    { id: 't1', round: 2, n: 1, title: 'İndüktörler ve RL devreleri', line: 'v = L di/dt, manyetik enerji, neyin neden sıçrayamadığı, RL geçici rejimi' },
-    { id: 't2', round: 2, n: 2, title: 'Birinci dereceden devreler', line: 'Sıfırdan diferansiyel denklemler, anahtarlama dizileri, darbeler, birden çok anahtar' },
+    { id: 's5', round: 1, n: 5, title: 'Kondansatörler', line: 'Q = CV, depolanan enerji, dielektrikler, yük paylaşımı ve enerji kaybı' },
+    { id: 's6', round: 1, n: 6, title: 'RC devrelerinde geçici durum', line: 'Zaman sabiti, başlangıç değeri, son değer, ardışık anahtarlamalar' },
+    { id: 's7', round: 1, n: 7, title: 'Doğrusal olmayan elemanlar', line: 'İdeal diyotlar, lambalar, yük doğruları ve karma soruların çözümü' },
+    { id: 't1', round: 2, n: 1, title: 'İndüktörler ve RL devreleri', line: 'v = L di/dt, manyetik enerji, indüktör akımının sürekliliği, RL geçici durumu' },
+    { id: 't2', round: 2, n: 2, title: 'Birinci dereceden devreler', line: 'Birinci dereceden diferansiyel denklemler, ardışık anahtarlamalar, darbeler, çok anahtarlı devreler' },
     { id: 't3', round: 2, n: 3, title: 'RLC devrelerinde doğal tepki', line: 'LC salınımı, seri ve paralel RLC, aşırı, kritik ve az sönümlü durumlar' },
-    { id: 't4', round: 2, n: 4, title: 'RLC devrelerinde basamak tepkisi', line: 'Başlangıç koşulları, basamak tepkisi, aşım, sönümü devreden okumak' },
+    { id: 't4', round: 2, n: 4, title: 'RLC devrelerinde basamak tepkisi', line: 'Başlangıç koşulları, basamak tepkisi, aşım, sönümün devreden belirlenmesi' },
     { id: 't5', round: 2, n: 5, title: 'Sinüzoidal kalıcı durum', line: 'Karmaşık sayılar, fazörler, empedans, etkin değer, ortalama güç, güç katsayısı' },
     { id: 't6', round: 2, n: 6, title: 'Rezonans ve filtreler', line: 'Rezonans, kalite katsayısı, bant genişliği, birinci dereceden RC ve RL filtreleri' },
   ];
