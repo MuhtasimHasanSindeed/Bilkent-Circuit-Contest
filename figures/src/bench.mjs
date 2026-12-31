@@ -1,4 +1,4 @@
-import { k, G, M, tools, page, SHARED } from "./lib.mjs";
+import { k, G, M, tools, page, txt, per, SHARED } from "./lib.mjs";
 const W = 700, H = 500;
 const B = { x: -152, y: -96, w: 304, d: 186, r: 12 };
 const P = k.fitProjection([...k.boxCorners(B, -18, 0), [-128, -76, 82], [-86, -76, 82], [-40, -84, 88], [60, -84, 88], [-88, 40, 78]], W, H, { pad: 12, azimuth: 53, elevation: 33 });
@@ -63,7 +63,7 @@ const SWK = M.dep([hx, sy, 10], P);
   let f = "";
   for (const [x, p] of [[hx - reach, clip(hx - reach)], [hx, ear(hx, 5)], [hx + reach, clip(hx + reach)]]) f += pr("y", p, sy + 2.4, sy + 4.6, { cls: "m-brass" });
   f += turn([[0, 3.2], [1.6, 3.2], [2, 2.6]], Y([hx, sy + 4.6, hz]), { className: "m-brass" });
-  f += text(top(hx - reach, sy + 14.5, 8), "CHARGE", { size: 5.8, tone: "hi", cls: "fine" }) + text(top(hx + reach, sy + 14.5, 8), "DISCHARGE", { size: 5.8, tone: "hi", cls: "fine" });
+  f += text(top(hx - reach, sy + 14.5, 8), txt("CHARGE"), { size: 5.8, tone: "hi", cls: "fine" }) + text(top(hx + reach, sy + 14.5, 8), txt("DISCHARGE"), { size: 5.8, tone: "hi", cls: "fine" });
   put(SWK, `<g data-switch>${s}${f}</g>`);
 }
 // ---------- resistor on ceramic standoffs
@@ -158,11 +158,11 @@ furniture += D([[3, 71, 1.2], [51, 71, 1.2]], { size: 0.8 });
 
 items.sort((a, b) => a.key - b.key);
 const body = base(B, 12) + furniture + floor.join("") + items.map((i) => i.svg).join("");
-const label = "A circuit on a bench: a 9 volt battery, a double throw knife switch, a 15 kilohm resistor on ceramic posts, a 100 microfarad capacitor, and a needle voltmeter across the capacitor.";
+const label = txt("A circuit on a bench: a 9 volt battery, a double throw knife switch, a 15 kilohm resistor on ceramic posts, a 100 microfarad capacitor, and a needle voltmeter across the capacitor.");
 const svg = k.figureSvg({ width: W, height: H, label, body }).replace("<svg", '<svg preserveAspectRatio="xMidYMid meet"');
 const html = `<main class="iso-plate bench"><div class="stage">${svg}</div>
-<button class="go" type="button" aria-pressed="false"><svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><circle cx="15" cy="18" r="3"/><path d="M3 18h3M24 18h3"/><path class="lv" d="M15 18L4 10"/></svg><span>Flip the switch</span></button>
-<div class="rd" data-readout><b data-v>0.0 V</b><span data-s>on the capacitor</span><span class="tc">time constant 1.5 s</span></div>
+<button class="go" type="button" aria-pressed="false"><svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><circle cx="15" cy="18" r="3"/><path d="M3 18h3M24 18h3"/><path class="lv" d="M15 18L4 10"/></svg><span>${txt("Flip the switch")}</span></button>
+<div class="rd" data-readout><b data-v>0.0 V</b><span data-s>${txt("on the capacitor")}</span><span class="tc">${txt("time constant 1.5 s")}</span></div>
 <p class="vh" aria-live="polite" data-live></p></main>`;
 const css = `
 .bench{position:relative;height:100%;width:100%}.bench .stage{position:absolute;inset:0}
@@ -200,7 +200,7 @@ function drawBlade(a){
 function show(v,i){
   needle.setAttribute("transform","rotate("+(-48+96*v/10).toFixed(2)+")");
   var s=v.toFixed(1)+" V"; if(vt.textContent!==s)vt.textContent=s;
-  var w=settled?(on?"capacitor charged":"capacitor empty"):(on?"charging":"discharging"); if(st.textContent!==w)st.textContent=w;
+  var w=settled?(on?"${txt("capacitor charged")}":"${txt("capacitor empty")}"):(on?"${txt("charging")}":"${txt("discharging")}"); if(st.textContent!==w)st.textContent=w;
   var g=Math.min(1,Math.abs(i)/E*2.2);
   flows.forEach(function(f){var n=f.dataset.flowIn,back=n[0]==="-",m=n.replace("-","");
     var act=m==="c"||(m==="a"&&on)||(m==="d"&&!on);
@@ -212,7 +212,7 @@ function frame(ms){
   if(ang!==to){var p=Math.min(1,(t-bt)/.42);p=p<.5?2*p*p:1-2*(1-p)*(1-p);ang=from+(to-from)*p;if((t-bt)>=.42)ang=to;drawBlade(ang);if(ang===to){v0=pend;t0=t;settled=false}}
   var v=ang===to?volts(t):pend;
   var i=target()-v;
-  if(ang===to&&!settled&&Math.abs(i)<.05){settled=true;v=target();if(!said){said=true;live.textContent=on?"Capacitor charged to 9.0 volts.":"Capacitor empty, 0.0 volts."}}
+  if(ang===to&&!settled&&Math.abs(i)<.05){settled=true;v=target();if(!said){said=true;live.textContent=on?"${txt("Capacitor charged to 9.0 volts.")}":"${txt("Capacitor empty, 0.0 volts.")}"}}
   phase+=i/E*dt*150;
   show(v,i);
   raf=(ang!==to||!settled)?requestAnimationFrame(frame):0; if(!raf)last=0;
@@ -223,8 +223,8 @@ function flip(quiet){
   pend=ang===to?volts(t):pend;
   on=!on; go.setAttribute("aria-pressed",on);
   from=ang;to=on?DOWN:UP;bt=t;
-  if(calm){ang=to;settled=true;drawBlade(ang);show(target(),0);if(!quiet)live.textContent=on?"Capacitor charged to 9.0 volts after about 8 seconds.":"Capacitor discharged to 0.0 volts after about 8 seconds.";return}
-  said=!!quiet; if(!quiet)live.textContent=on?"Switch closed to the battery. Charging toward 9 volts with a time constant of 1.5 seconds.":"Battery off. Discharging through the resistor toward 0 volts.";
+  if(calm){ang=to;settled=true;drawBlade(ang);show(target(),0);if(!quiet)live.textContent=on?"${txt("Capacitor charged to 9.0 volts after about 8 seconds.")}":"${txt("Capacitor discharged to 0.0 volts after about 8 seconds.")}";return}
+  said=!!quiet; if(!quiet)live.textContent=on?"${txt("Switch closed to the battery. Charging toward 9 volts with a time constant of 1.5 seconds.")}":"${txt("Battery off. Discharging through the resistor toward 0 volts.")}";
   if(!raf){last=0;raf=requestAnimationFrame(frame)}
 }
 var touched=false;
@@ -234,4 +234,4 @@ drawBlade(ang);show(0,0);
 window.bench={volts:function(){return ang===to?volts(performance.now()/1000):pend},tau:TAU,flip:flip,t0:function(){return t0}};
 if(!calm)setTimeout(function(){if(!touched)flip(true)},1100);
 `;
-page({ file: "bench.html", title: "Charging a capacitor", css, body: html, script, transparent: true, used: ["red", "blue", "black", "film", "brown", "green", "orange", "gold", "brass", "alu", "ceramic"] });
+page({ file: "bench.html", title: txt("Charging a capacitor"), css, body: html, script, transparent: true, used: ["red", "blue", "black", "film", "brown", "green", "orange", "gold", "brass", "alu", "ceramic"] });

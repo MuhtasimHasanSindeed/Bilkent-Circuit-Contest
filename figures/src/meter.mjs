@@ -1,4 +1,4 @@
-import { k, G, M, tools, page, SHARED } from "./lib.mjs";
+import { k, G, M, tools, page, txt, per, SHARED } from "./lib.mjs";
 const W = 560, H = 390;
 // instrument case on the left, shunt rack on the right
 const B = { x: -112, y: -34, w: 296, d: 92, r: 10 };
@@ -59,7 +59,7 @@ const cx = -44, cz = 40, CW = 124, x0 = cx - CW / 2, ZH = 132;
   s += `<path class="glint" d="${M.line3([[x0 + 22, 26, ZH - 8], [x0 + 42, 26, ZH - 8], [x0 + 19, 26, 15], [x0 + 7, 26, 15], [x0 + 7, 26, 44]], P, true)}"/></g>`;
   s += `<path class="iso-line" data-tone="hi" d="${M.line3(w.map(([a, b]) => [a, 26, b]), P, true)}"/>`;
   for (const [a, b] of [[x0 + 4, 10.4], [x0 + CW - 4, 10.4]]) s += turn([[0, 1.9], [0.8, 1.9]], Y([a, 26, b]), { tone: "lo", className: "fine" });
-  s += text(faceY(cx, 26.1, 8.7), "coil 1 k\u03a9", { size: 5.6, tone: "hi" });
+  s += text(faceY(cx, 26.1, 8.7), txt("coil 1 k\u03a9"), { size: 5.6, tone: "hi" });
   out.push(s);
   for (const [x, c] of [[TX[0], "m-red"], [TX[1], "m-black"]]) out.push(post(x, 33, 6, c, 0.75));
 }
@@ -74,7 +74,7 @@ out.push(M.cable(bend([[TX[0], 36, 10], [TX[0], 43, 10], [TX[0], 43, FZ], [TX[0]
 out.push(M.cable(bend([[TX[1], 36, 10], [TX[1], 43, 10], [TX[1], 43, FZ], [TX[1], 46, FZ], [TX[1] + 6, 46, FZ]], 2.6), R, P, { cls: "w-black", flow: "-g" }));
 // supply posts and plate
 const plate = { x: 82, y: 43, w: 56, d: 11, r: 1.5 };
-out.push(S(k.slabOf(plate, 0, 1, P, 3), { tone: "mid", crease: "none" }), text(top(110, 51.4, 1), "SUPPLY 0 TO 100 mA", { size: 5.6, tone: "hi", cls: "fine" }));
+out.push(S(k.slabOf(plate, 0, 1, P, 3), { tone: "mid", crease: "none" }), text(top(110, 51.4, 1), txt("SUPPLY 0 TO 100 mA"), { size: 5.6, tone: "hi", cls: "fine" }));
 // ---- rack: insulating back panel and two copper posts
 const RZ = [84, 55, 26];
 {
@@ -119,13 +119,13 @@ RZ.forEach((z, i) => {
 for (const [x, c, m, f] of [[PL, "w-red", "m-red", "i"], [PR, "w-black", "m-black", "-i"]]) {
   out.push(post(x, 49, 0, m, 0.95));
 }
-const label = "A moving coil galvanometer with its front glass, showing the magnet, the coil, the hairspring, the needle and a scale from 0 to 100 microamperes. Beside it a rack holds three shunt resistors for 1, 10 and 100 milliamperes. The chosen shunt slides back to touch two copper posts in parallel with the coil.";
+const label = txt("A moving coil galvanometer with its front glass, showing the magnet, the coil, the hairspring, the needle and a scale from 0 to 100 microamperes. Beside it a rack holds three shunt resistors for 1, 10 and 100 milliamperes. The chosen shunt slides back to touch two copper posts in parallel with the coil.");
 const svg = k.figureSvg({ width: W, height: H, label, body: out.join("") }).replace("<svg", '<svg preserveAspectRatio="xMaxYMid meet"');
 const cell = (t, s, key, v) => `<div><dt><span class="l">${t}</span><span class="s">${s}</span></dt><dd data-r="${key}">${v}</dd></div>`;
 const html = `<main class="iso-plate card side met">
-<div class="stage">${svg}<dl class="read" data-readout>${cell("Full scale", "Full scale", "f", "100 \u00b5A")}${cell("Shunt resistance", "Shunt R", "r", "no shunt")}${cell("Coil current", "Coil", "g", "50.0 \u00b5A")}${cell("Shunt current", "Shunt", "s", "0 mA")}</dl><p class="msg" data-msg hidden>Over range<span class="l">: needle at the end stop</span></p></div>
-<div class="ctl"><fieldset><legend>Shunt</legend><div class="seg">${["None", "1 mA", "10 mA", "100 mA"].map((t, i) => `<button class="b" type="button" data-pick="${i}" aria-pressed="${!i}">${t}</button>`).join("")}</div></fieldset>
-<label class="sl"><span><i class="l">Current applied</i><i class="s">Applied</i> <b data-i>50 \u00b5A</b></span><input type="range" min="0" max="81" step="1" value="15" data-cur aria-valuetext="50 microamperes"></label></div>
+<div class="stage">${svg}<dl class="read" data-readout>${cell(txt("Full scale"), txt("Full scale"), "f", "100 \u00b5A")}${cell(txt("Shunt resistance"), txt("Shunt R"), "r", txt("no shunt"))}${cell(txt("Coil current"), txt("Coil"), "g", "50.0 \u00b5A")}${cell(txt("Shunt current"), txt("Shunt"), "s", "0 mA")}</dl><p class="msg" data-msg hidden>${txt("Over range")}<span class="l">${txt(": needle at the end stop")}</span></p></div>
+<div class="ctl"><fieldset><legend>${txt("Shunt")}</legend><div class="seg">${[txt("None"), "1 mA", "10 mA", "100 mA"].map((t, i) => `<button class="b" type="button" data-pick="${i}" aria-pressed="${!i}">${t}</button>`).join("")}</div></fieldset>
+<label class="sl"><span><i class="l">${txt("Current applied")}</i><i class="s">${txt("Applied")}</i> <b data-i>50 \u00b5A</b></span><input type="range" min="0" max="81" step="1" value="15" data-cur aria-valuetext="${txt("50 microamperes")}"></label></div>
 <p class="vh" aria-live="polite" data-live></p></main>`;
 const css = `
 .cavity{fill:#9fb3c0}.cav-back{fill:#dfe9ee}.cav-floor{fill:#c3d2db}html[data-theme=dark] .cavity{fill:#0b1620}html[data-theme=dark] .cav-back{fill:#15242f}html[data-theme=dark] .cav-floor{fill:#0f1c27}
@@ -148,8 +148,8 @@ var S={pick:0,I:0,ang:-SW,vel:0,ys:[0,D0,D0,D0],ph:{i:0,g:0}};
 function rs(n){return n?IG*RG/(RANGE[n]-IG):Infinity}
 function model(){var r=rs(S.pick),g=S.pick?S.I*r/(r+RG):S.I;return {Rs:r,Ig:g,Is:S.I-g}}
 function amp(a){if(a===0)return "0 \u00b5A";var u=a<.9995e-3?[1e6," \u00b5A"]:[1e3," mA"],x=a*u[0];return (x>=99.95?x.toFixed(0):x>=9.995?x.toFixed(1):x.toFixed(2))+u[1]}
-function ohm(r){return r===Infinity?"no shunt":(r>=100?r.toFixed(1):r>=10?r.toFixed(2):r.toFixed(3))+" \u03a9"}
-function plain(a){return amp(a).replace(" \u00b5A"," microamperes").replace(" mA"," milliamperes")}
+function ohm(r){return r===Infinity?"${txt("no shunt")}":(r>=100?r.toFixed(1):r>=10?r.toFixed(2):r.toFixed(3))+" \u03a9"}
+function plain(a){return amp(a).replace(" \u00b5A","${txt(" microamperes")}").replace(" mA","${txt(" milliamperes")}")}
 function shift(dy){var a=pt([0,dy,0],P),b=pt([0,0,0],P);return "translate("+(a[0]-b[0]).toFixed(2)+" "+(a[1]-b[1]).toFixed(2)+")"}
 function drawMove(){
   needle.setAttribute("transform","rotate("+S.ang.toFixed(2)+")");
@@ -183,7 +183,7 @@ function tick(ms){
 var seen=true;if(window.IntersectionObserver)new IntersectionObserver(function(e){seen=e[e.length-1].isIntersecting;run()}).observe(q(".stage"));
 function run(){if(!raf)raf=requestAnimationFrame(tick)}
 var timer=0;
-function say(){clearTimeout(timer);timer=setTimeout(function(){var m=model();live.textContent=(m.Ig>IG*1.0001?"Over range, needle at the end stop. ":"")+"Applied "+plain(S.I)+". Full scale "+["100 microamperes","1 milliampere","10 milliamperes","100 milliamperes"][S.pick]+". "+(S.pick?"Shunt "+ohm(m.Rs).replace("\u03a9","ohms")+". ":"No shunt. ")+"Coil "+plain(m.Ig)+", shunt "+plain(m.Is)+"."},900)}
+function say(){clearTimeout(timer);timer=setTimeout(function(){var m=model();live.textContent=(m.Ig>IG*1.0001?"${txt("Over range, needle at the end stop. ")}":"")+"${txt("Applied ")}"+plain(S.I)+"${txt(". Full scale ")}"+["${txt("100 microamperes")}","${txt("1 milliampere")}","${txt("10 milliamperes")}","${txt("100 milliamperes")}"][S.pick]+". "+(S.pick?"${txt("Shunt ")}"+ohm(m.Rs).replace("\u03a9","${txt("ohms")}")+". ":"${txt("No shunt. ")}")+"${txt("Coil ")}"+plain(m.Ig)+"${txt(", shunt ")}"+plain(m.Is)+"."},900)}
 function pick(n){S.pick=n;all("[data-pick]").forEach(function(b){b.setAttribute("aria-pressed",+b.dataset.pick===n)});all("[data-sh]").forEach(function(g){g.classList.toggle("on",+g.dataset.sh===n)});read();run();say()}
 function setI(){S.I=IV[+cur.value];cur.setAttribute("aria-valuetext",plain(S.I));read();run()}
 cur.addEventListener("input",function(){setI();say()});
@@ -192,4 +192,4 @@ all("[data-sh]").forEach(function(g){g.addEventListener("click",function(){var n
 setI();drawMove();
 window.fig={state:S,model:model,IV:IV};
 `;
-page({ file: "meter.html", title: "Galvanometer and shunts", css, body: html, script, used: ["red", "blue", "black", "brass", "copper", "ceramic", "iron"] });
+page({ file: "meter.html", title: txt("Galvanometer and shunts"), css, body: html, script, used: ["red", "blue", "black", "brass", "copper", "ceramic", "iron"] });

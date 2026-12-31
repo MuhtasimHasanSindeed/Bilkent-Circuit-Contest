@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const KIT = process.env.ANATOMY_KIT || "/tmp/an/kit"; // the anatomy skill's kit folder
 export const k = await import(join(KIT, "iso-kit.mjs"));
@@ -7,6 +7,36 @@ export const G = await import(join(KIT, "lathe.mjs"));
 import * as M from "./shared.mjs";
 export { M };
 const HERE = dirname(fileURLToPath(import.meta.url));
+// ---- language: "node bench.mjs" writes figures/bench.html, "node bench.mjs --lang tr" writes figures/tr/bench.html.
+// Every text a reader sees goes through txt("English"). The Turkish is in text.tr.mjs, per figure or under "all".
+// A key can also be a piece of the browser script where the word order changes; its Turkish is again script.
+const li = process.argv.indexOf("--lang");
+export const LANG = li < 0 ? "en" : process.argv[li + 1];
+if (!["en", "tr"].includes(LANG)) throw new Error(`unknown language: ${LANG}`);
+const FIG = basename(process.argv[1], ".mjs");
+const TABLE = LANG === "en" ? null : (await import(`./text.${LANG}.mjs`)).default;
+const missing = new Set(), used = new Set(), given = [];
+export function txt(en) {
+  if (!TABLE) return en;
+  const own = TABLE[FIG] || {}, v = en in own ? own[en] : TABLE.all[en];
+  if (v === undefined) { missing.add(en); return en; }
+  used.add(en); given.push(v);
+  return v;
+}
+// a value that differs by language, for text sizes and places
+export const per = (en, tr) => (LANG === "tr" ? tr : en);
+// Stops the build when a text , was never sent through txt(), or is no longer used.
+function checkTexts(html) {
+  if (!TABLE) return;
+  const bad = [...missing].map((s) => `no translation: ${s}`);
+  for (const s of Object.keys(TABLE[FIG] || {})) if (!used.has(s)) bad.push(`translation not used: ${s}`);
+  const [, markup, script] = html.match(/<body>([\s\S]*?)<script>([\s\S]*)<\/script>/);
+  const ok = (s) => given.some((g) => g.includes(s));
+  const seen = [...markup.replace(/<[^>]*>/g, "\n").split("\n"), ...[...markup.matchAll(/(?:aria-label|aria-valuetext|title|alt)="([^"]*)"/g)].map((m) => m[1])];
+  for (const s of seen.map((v) => v.trim())) if (/\p{L}{4}/u.test(s) && !ok(s)) bad.push(`text not sent through txt(): ${s}`);
+  for (const [, s] of script.replace(/^\s*\/\/.*$/gm, "").replace(/class="[^"]*"|\(prefers-[^)]*\)/g, "").matchAll(/"([^"\n]*)"/g)) if (/^[^<=]*\p{L}{2}[,.:]? \p{L}{2}[^<=]*$/u.test(s) && !ok(s)) bad.push(`script text not sent through txt(): ${s}`);
+  if (bad.length) throw new Error(`${FIG}, language ${LANG}:\n  ${bad.join("\n  ")}`);
+}
 export const SHARED = readFileSync(join(HERE, "shared.mjs"), "utf8").replace(/^export /gm, "");
 
 export function tools(P) {
@@ -67,26 +97,63 @@ export function tools(P) {
     for (const sx of [x + 6, x + w - 6]) out.push(turn([[0, 1.8], [0.8, 1.8]], Y([sx, F, q]), { tone: "lo", className: "fine" }));
     return out.join("");
   };
-  return { P, at, S, L, D, X, Y, Z, turn, box, cyl, pr, faceY, faceX, top, text, screw, post, base, meter, k, G, M };
+  // 9 V style block battery in a tray with a clip on top: used by the Round 2 figures
+  const battery = ({ x, y, w = 44, d = 28, h = 56, label = "6 V" }) => {
+    let s = box(x - 5, y - 5, 0, w + 10, d + 10, 7, { r: 4, tone: "mid" });
+    s += pr("y", M.rrect(x, 7, w, h, 3), y, y + d, { tone: "hi", crease: "lo", cls: "m-black" });
+    const f = y + d, a = h * 0.32, b = h * 0.8;
+    s += `<path class="bat-band" d="${M.line3([[x, f, a], [x + w, f, a], [x + w, f, b], [x, f, b]], P, true)}"/><path class="bat-side" d="${M.line3([[x + w, y, a], [x + w, f, a], [x + w, f, b], [x + w, y, b]], P, true)}"/>`;
+    s += text(faceY(x + w / 2, f, a + (b - a) * 0.22), label, { size: 19, cls: "bat-t" });
+    s += text(faceY(x + 9, f, h - 3.5), "+", { size: 10, cls: "bat-pm" }) + text(faceY(x + w - 9, f, h - 3.5), "&#8722;", { size: 10, cls: "bat-pm" });
+    s += cyl(x + 11, y + d / 2, h + 7, 5, 3, { className: "m-brass" }) + cyl(x + w - 11, y + d / 2, h + 7, 6, 3, { className: "m-brass", steps: 6 });
+    s += box(x + 2, y + 4, h + 10, w - 4, d - 8, 5, { r: 4, className: "m-black", tone: "hi", bevel: 0.8 });
+    return s;
+  };
+  return { battery, P, at, S, L, D, X, Y, Z, turn, box, cyl, pr, faceY, faceX, top, text, screw, post, base, meter, k, G, M };
 }
+
+// Shared start of the live scripts of the Round 2 figures, and the CSS they have in common.
+export const LIVE = `
+var q=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
+var calm=matchMedia("(prefers-reduced-motion: reduce)").matches,seen=true;
+var live=q("[data-live]"),liveT=0;
+function put(k,t){var e=q('[data-r="'+k+'"]');if(e&&e.textContent!==t)e.textContent=t}
+function say(t,ms){clearTimeout(liveT);liveT=setTimeout(function(){live.textContent=typeof t==="function"?t():t},ms==null?900:ms)}
+function shift(v){var a=pt(v,P),b=pt([0,0,0],P);return "translate("+(a[0]-b[0]).toFixed(2)+" "+(a[1]-b[1]).toFixed(2)+")"}
+var raf=0,last=0;
+function run(){if(!raf&&seen)raf=requestAnimationFrame(tick)}
+function tick(ms){var dt=last?Math.min((ms-last)/1000,.05):.016;last=ms;raf=0;if(step(dt)&&seen)raf=requestAnimationFrame(tick);else last=0}
+if(window.IntersectionObserver)new IntersectionObserver(function(e){seen=e[e.length-1].isIntersecting;if(seen)run()}).observe(q(".stage"));
+`;
+export const SIDE = `
+.side .stage>svg{left:0;width:100%}.side .read{position:absolute;left:0;top:0;display:grid;grid-template-columns:1fr;gap:8px;pointer-events:none}
+.msg{position:absolute;right:0;top:0;margin:0;font-size:14px;line-height:1.25;color:var(--mute);max-width:170px;text-align:right;pointer-events:none}input[type=range]:focus-visible{outline-offset:-3px}.sl i{font-style:normal}[hidden]{display:none!important}
+.bat-band{fill:#c9402a}.bat-side{fill:#9c3020}html[data-theme=dark] .bat-band{fill:#c04a34}html[data-theme=dark] .bat-side{fill:#8e3625}.ft.bat-t,.ft.bat-pm{fill:#fff}
+@media(max-width:520px){.side .read{gap:2px}.side .read dt{line-height:1.1}.side .read dd{line-height:1.05}.msg{font-size:11.5px;max-width:92px}}`;
+export const cell = (t, s, key, v) => `<div><dt><span class="l">${t}</span><span class="s">${s}</span></dt><dd data-r="${key}">${v}</dd></div>`;
 
 // ---- colour classes: a base colour becomes a full tone set in each theme
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const p = hex(a), q = hex(b); return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const set = (c, dark) => { const ink = dark ? "#050b12" : "#10243a"; const s = dark ? [0.52, 0.38, 0.24, 0.1] : [0.34, 0.22, 0.1, 0]; return `--anatomy-paper:${c};--anatomy-face:${c};--anatomy-top:${mix(c, "#ffffff", dark ? 0.1 : 0.22)};--anatomy-lit-top:${mix(c, "#ffffff", 0.3)};--anatomy-lit-shade:${c};${s.map((v, i) => `--anatomy-shade-${i}:${mix(c, ink, v)}`).join(";")};--anatomy-faint:${mix(c, ink, dark ? 0.6 : 0.4)};--anatomy-lo:${mix(c, ink, dark ? 0.7 : 0.6)}`; };
-const COL = { red: ["#c9402a", "#e0604a"], blue: ["#2f7fa3", "#4e9fc4"], black: ["#3b4a58", "#33434f"], film: ["#8fc4da", "#5fa3c0"], brown: ["#7a4a28", "#a06a42"], green: ["#2e8b4a", "#3f9f5c"], orange: ["#ee7d16", "#ee8a30"], gold: ["#c0922a", "#c99b38"], brass: ["#d9b564", "#b8954a"], copper: ["#c9794a", "#c47a50"], alu: ["#cfd8de", "#9fb0bc"], nichrome: ["#8d8a86", "#7b7a78"], ceramic: ["#f7f4ec", "#c9d2d6"], glass: ["#bfe0ec", "#3f7f9a"], iron: ["#6b7f90", "#50677a"] };
+const COL = { red: ["#c9402a", "#e0604a"], blue: ["#2f7fa3", "#4e9fc4"], black: ["#3b4a58", "#33434f"], film: ["#8fc4da", "#5fa3c0"], brown: ["#7a4a28", "#a06a42"], green: ["#2e8b4a", "#3f9f5c"], orange: ["#ee7d16", "#ee8a30"], gold: ["#c0922a", "#c99b38"], brass: ["#d9b564", "#b8954a"], copper: ["#c9794a", "#c47a50"], alu: ["#cfd8de", "#9fb0bc"], nichrome: ["#8d8a86", "#7b7a78"], ceramic: ["#f7f4ec", "#c9d2d6"], glass: ["#bfe0ec", "#3f7f9a"], iron: ["#6b7f90", "#50677a"], wood: ["#c79a63", "#7d5a38"], bakelite: ["#5b3a2c", "#4a3026"] };
 const colours = (used) => used.map((n) => `.m-${n}{${set(COL[n][0], false)}}html[data-theme=dark] .m-${n}{${set(COL[n][1], true)}}`).join("\n") + `\nhtml[data-theme=dark] [class*="m-"]{--anatomy-hi:#dbe7ee;--anatomy-mid:#0b1722}[class*="m-"]{--anatomy-mid:#33485b}`;
 export function page({ file, title, css = "", body, script, used = [], transparent = false }) {
+  const fonts = LANG === "en" ? "../vendor/fonts" : "../../vendor/fonts";
   const html = `<!doctype html>
-<html lang="en" class="iso" data-theme="dark">
+<html lang="${LANG}" class="iso" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>
 <script>if(/[?&]light\\b/.test(location.search))document.documentElement.dataset.theme="light"</script>
 <style>
-@font-face{font-family:Atkinson;src:url(../vendor/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
-@font-face{font-family:Barlow;src:url(../vendor/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Atkinson;src:url(${fonts}/atkinson-hyperlegible-next-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Barlow;src:url(${fonts}/barlow-semi-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}${per("", `
+@font-face{font-family:Atkinson;src:url(${fonts}/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
+@font-face{font-family:Barlow;src:url(${fonts}/barlow-semi-condensed-latin-ext-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}
+@font-face{font-family:Barlow;src:url(${fonts}/barlow-semi-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Barlow;src:url(${fonts}/barlow-semi-condensed-latin-ext-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0100-0130,U+0132-02BA}`)}
 html{color-scheme:light;--page:${transparent ? "transparent" : "#eef5f8"};--ink:#10243a;--mute:#4a5f72;--line:#8aa3b3;--act:#125a78;--act-ink:#fff;--v:#125a78;--i:#b8301c;--ctl:#fff;
 --anatomy-paper:#f4f9fb;--anatomy-face:#fff;--anatomy-top:#fff;--anatomy-shade-0:#aebfca;--anatomy-shade-1:#c3d2db;--anatomy-shade-2:#dae5eb;--anatomy-shade-3:#ebf2f6;--anatomy-lit-top:#fff;--anatomy-lit-shade:#e4eef3;--anatomy-hi:#1c3046;--anatomy-mid:#4f667a;--anatomy-lo:#8297a6;--anatomy-faint:#b9c9d3;--anatomy-lit:#10243a;--anatomy-halo:#10243a;--anatomy-halo-opacity:.26;--anatomy-dot:#10243a;--anatomy-weight:.8px;--dial:#fffdf6}
 html[data-theme=dark]{color-scheme:dark;--page:${transparent ? "transparent" : "#172838"};--ink:#e8f0f5;--mute:#a9bccb;--line:#5d788b;--act:#8fd0ea;--act-ink:#0b1a26;--v:#8fd0ea;--i:#ff9d80;--ctl:#0f1c29;
@@ -134,6 +201,9 @@ ${script}
 </body>
 </html>
 `;
-  writeFileSync(join(HERE, "..", file), html);
-  console.log("wrote", file, Math.round(html.length / 1024) + " KB");
+  checkTexts(html);
+  const dir = LANG === "en" ? "" : LANG;
+  mkdirSync(join(HERE, "..", dir), { recursive: true });
+  writeFileSync(join(HERE, "..", dir, file), html);
+  console.log("wrote", join(dir, file), Math.round(html.length / 1024) + " KB");
 }

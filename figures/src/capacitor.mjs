@@ -1,4 +1,4 @@
-import { k, G, M, tools, page, SHARED } from "./lib.mjs";
+import { k, G, M, tools, page, txt, per, SHARED } from "./lib.mjs";
 const W = 520, H = 400;
 const SC = 4, G0 = 2 * SC; // drawing units per mm of gap
 const B = { x: -46, y: -62, w: 212, d: 124, r: 9 };
@@ -101,16 +101,16 @@ out.push(`<g data-lead></g>`);
   m += `<g data-knurl></g>`;
   out.push(spindle, s, `<g data-thimble transform="${k.translateAlong(P, [G0, 0, 0])}">${m}</g>`);
 }
-const label = "A parallel plate capacitor on a bench. A fixed metal plate faces a second plate on a sliding carriage, a micrometer sets the gap, a dielectric slab slides between them on a track, and a 12 volt battery is wired to the plates through a switch.";
+const label = txt("A parallel plate capacitor on a bench. A fixed metal plate faces a second plate on a sliding carriage, a micrometer sets the gap, a dielectric slab slides between them on a track, and a 12 volt battery is wired to the plates through a switch.");
 const svg = k.figureSvg({ width: W, height: H, label, body: out.join("") }).replace("<svg", '<svg preserveAspectRatio="xMaxYMid meet"');
 const cell = (n, t, key, v) => `<div><dt>${t}</dt><dd data-r="${key}">${v}</dd></div>`;
 const html = `<main class="iso-plate card side">
 <div class="stage">${svg}
-<dl class="read" data-readout>${cell("C", "Capacitance C", "c", "177 pF")}${cell("V", "Voltage V", "v", "12.0 V")}${cell("Q", "Charge Q", "q", "2.12 nC")}${cell("E", "Energy E", "e", "12.7 nJ")}</dl>
-<p class="note">Each + on a plate edge is 0.5\u00a0nC. The gap is drawn 8 times too wide so you can see\u00a0it.</p></div>
-<div class="ctl"><label class="sl"><span>Gap between plates <b data-d>2.0 mm</b></span><input type="range" min="1" max="10" step="0.1" value="2" data-gap aria-valuetext="2.0 millimetres"></label>
-<button class="b" type="button" data-slabbtn><span class="l">Slide slab in</span><span class="s">Slab in</span></button>
-<button class="b" type="button" data-bat><span class="l">Disconnect battery</span><span class="s">Unplug</span></button></div>
+<dl class="read" data-readout>${cell("C", txt("Capacitance C"), "c", "177 pF")}${cell("V", txt("Voltage V"), "v", "12.0 V")}${cell("Q", txt("Charge Q"), "q", "2.12 nC")}${cell("E", txt("Energy E"), "e", "12.7 nJ")}</dl>
+<p class="note">${txt("Each + on a plate edge is 0.5\u00a0nC. The gap is drawn 8 times too wide so you can see\u00a0it.")}</p></div>
+<div class="ctl"><label class="sl"><span>${txt("Gap between plates")} <b data-d>2.0 mm</b></span><input type="range" min="1" max="10" step="0.1" value="2" data-gap aria-valuetext="${txt("2.0 millimetres")}"></label>
+<button class="b" type="button" data-slabbtn><span class="l">${txt("Slide slab in")}</span><span class="s">${txt("Slab in")}</span></button>
+<button class="b" type="button" data-bat><span class="l">${txt("Disconnect battery")}</span><span class="s">${txt("Unplug")}</span></button></div>
 <p class="vh" aria-live="polite" data-live></p></main>`;
 const css = `
 .side .stage>svg{left:0;width:100%}.side .read{position:absolute;left:0;top:0;display:grid;grid-template-columns:1fr;gap:8px;pointer-events:none}.side .note{position:absolute;right:0;top:0;width:180px;text-align:right}
@@ -179,15 +179,15 @@ function tick(ms){
 }
 function run(){if(!raf)raf=requestAnimationFrame(tick)}
 var timer=0;
-function say(){clearTimeout(timer);timer=setTimeout(function(){var m=model();live.textContent="Gap "+S.d.toFixed(1)+" millimetres, "+(S.to===0?"slab in":"no slab")+", battery "+(S.on?"connected":"disconnected")+". Capacitance "+sig(m.C*1e12)+" picofarads, voltage "+m.V.toFixed(m.V>=100?0:1)+" volts, charge "+sig(m.Q*1e9)+" nanocoulombs, energy "+sig(m.E*1e9)+" nanojoules."},1100)}
-gap.addEventListener("input",function(){S.d=+gap.value;gap.setAttribute("aria-valuetext",S.d.toFixed(1)+" millimetres");run();say()});
+function say(){clearTimeout(timer);timer=setTimeout(function(){var m=model();live.textContent="${txt("Gap ")}"+S.d.toFixed(1)+"${txt(" millimetres, ")}"+(S.to===0?"${txt("slab in")}":"${txt("no slab")}")+"${txt(", battery ")}"+(S.on?"${txt("connected")}":"${txt("disconnected")}")+"${txt(". Capacitance ")}"+sig(m.C*1e12)+"${txt(" picofarads, voltage ")}"+m.V.toFixed(m.V>=100?0:1)+"${txt(" volts, charge ")}"+sig(m.Q*1e9)+"${txt(" nanocoulombs, energy ")}"+sig(m.E*1e9)+"${txt(" nanojoules.")}"},1100)}
+gap.addEventListener("input",function(){S.d=+gap.value;gap.setAttribute("aria-valuetext",S.d.toFixed(1)+"${txt(" millimetres")}");run();say()});
 function lab(b,l,s){b.querySelector('.l').textContent=l;b.querySelector('.s').textContent=s}
-function slab(){S.slab=!S.slab;S.to=S.slab?0:OUT;lab(slabB,S.slab?"Take slab out":"Slide slab in",S.slab?"Slab out":"Slab in");run();say()}
+function slab(){S.slab=!S.slab;S.to=S.slab?0:OUT;lab(slabB,S.slab?"${txt("Take slab out")}":"${txt("Slide slab in")}",S.slab?"${txt("Slab out")}":"${txt("Slab in")}");run();say()}
 function bat(){var on=S.bto!==0;S.bto=on?0:48;if(!on){model();S.on=false}
-  lab(batB,on?"Disconnect battery":"Connect battery",on?"Unplug":"Plug in");run();say()}
+  lab(batB,on?"${txt("Disconnect battery")}":"${txt("Connect battery")}",on?"${txt("Unplug")}":"${txt("Plug in")}");run();say()}
 slabB.addEventListener("click",slab);batB.addEventListener("click",bat);
 el.slab.addEventListener("click",slab);q("[data-switch]").addEventListener("click",bat);
 draw();
 window.fig={state:S,model:model};
 `;
-page({ file: "capacitor.html", title: "Parallel plate capacitor", css: css + ".w-steel{--w:#b9c6cf}html[data-theme=dark] .w-steel{--w:#8296a4}", body: html, script, used: ["red", "black", "brass", "alu", "ceramic", "glass", "iron"] });
+page({ file: "capacitor.html", title: txt("Parallel plate capacitor"), css: css + ".w-steel{--w:#b9c6cf}html[data-theme=dark] .w-steel{--w:#8296a4}", body: html, script, used: ["red", "black", "brass", "alu", "ceramic", "glass", "iron"] });

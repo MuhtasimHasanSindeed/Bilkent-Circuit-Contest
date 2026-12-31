@@ -1,4 +1,4 @@
-import { k, G, M, tools, page, SHARED } from "./lib.mjs";
+import { k, G, M, tools, page, txt, per, SHARED } from "./lib.mjs";
 const W = 640, H = 330;
 const U = 100; // drawing units per metre
 const B = { x: -34, y: -30, w: 330, d: 66, r: 9 };
@@ -46,15 +46,15 @@ const jaws = (x, dir) => {
 }
 // tops of the two jaws are redrawn with the bar's thickness, so they always bite
 out.push(`<g data-near></g>`);
-const label = "A metal bar held between two brass clamps on a bench rail with a scale in metres. The right clamp slides, so the bar can be made longer, and an ohmmeter is connected to both clamps.";
+const label = txt("A metal bar held between two brass clamps on a bench rail with a scale in metres. The right clamp slides, so the bar can be made longer, and an ohmmeter is connected to both clamps.");
 const svg = k.figureSvg({ width: W, height: H, label, body: out.join("") }).replace("<svg", '<svg preserveAspectRatio="xMaxYMid meet"');
 const cell = (t, s, key, v) => `<div><dt><span class="l">${t}</span><span class="s">${s}</span></dt><dd data-r="${key}">${v}</dd></div>`;
 const html = `<main class="iso-plate card side wir">
-<div class="stage">${svg}<dl class="read" data-readout>${cell("Resistance R", "Resistance R", "r", "")}${cell("Resistivity \u03c1", "Resistivity", "p", "")}</dl><p class="msg" data-msg></p></div>
-<div class="ctl two"><label class="sl"><span>Length <b data-l></b></span><input type="range" min="0.5" max="2" step="0.05" value="1" data-len></label>
-<label class="sl"><span><i class="l">Cross-section</i><i class="s">Section</i> <b data-a></b></span><input type="range" min="0.5" max="4" step="0.1" value="2" data-area></label>
-<fieldset><legend class="vh">Material</legend><div class="seg">${["Copper", "Aluminium", "Nichrome"].map((t, i) => `<button class="b" type="button" data-mat="${i}" aria-pressed="${!i}">${t}</button>`).join("")}</div></fieldset>
-<button class="b st" type="button" data-stretch><span class="l">Stretch: double L, halve A</span><span class="s">Stretch</span></button></div>
+<div class="stage">${svg}<dl class="read" data-readout>${cell(txt("Resistance R"), txt("Resistance R"), "r", "")}${cell(txt("Resistivity \u03c1"), txt("Resistivity"), "p", "")}</dl><p class="msg" data-msg></p></div>
+<div class="ctl two"><label class="sl"><span>${txt("Length")} <b data-l></b></span><input type="range" min="0.5" max="2" step="0.05" value="1" data-len></label>
+<label class="sl"><span><i class="l">${txt("Cross-section")}</i><i class="s">${txt("Section")}</i> <b data-a></b></span><input type="range" min="0.5" max="4" step="0.1" value="2" data-area></label>
+<fieldset><legend class="vh">${txt("Material")}</legend><div class="seg">${["Copper", "Aluminium", "Nichrome"].map((n) => txt(n)).map((t, i) => `<button class="b" type="button" data-mat="${i}" aria-pressed="${!i}">${t}</button>`).join("")}</div></fieldset>
+<button class="b st" type="button" data-stretch><span class="l">${txt("Stretch: double L, halve A")}</span><span class="s">${txt("Stretch")}</span></button></div>
 <p class="vh" aria-live="polite" data-live></p></main>`;
 const css = `
 .wir .two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:center}.wir i{font-style:normal}.wir .st{width:100%}.wir .seg .b{flex:1;padding:6px 8px}
@@ -64,14 +64,14 @@ const css = `
 @media(max-width:520px){.wir .two{gap:0 8px;grid-template-columns:1.75fr 1fr}.wir .seg{gap:3px}.wir .seg .b{padding:3px 2px;font-size:12px;flex:auto}.side .read{gap:3px}.wir input[type=range]{height:44px;margin-top:-10px;margin-bottom:-4px}.wir .read dd{font-size:15px}.msg{display:none}}`;
 const script = `${SHARED}
 var P=${JSON.stringify(P)},U=${U},R=${R},SW=48;
-var RHO=[1.7e-8,2.8e-8,1.1e-6],NAME=["Copper","Aluminium","Nichrome"],CLS=["m-copper","m-alu","m-nichrome"];
+var RHO=[1.7e-8,2.8e-8,1.1e-6],NAME=["${txt("Copper")}","${txt("Aluminium")}","${txt("Nichrome")}"],CLS=["m-copper","m-alu","m-nichrome"];
 var q=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
 var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 var len=q("[data-len]"),area=q("[data-area]"),stretch=q("[data-stretch]"),live=q("[data-live]"),msg=q("[data-msg]"),needle=q("[data-needle]");
 var S={L:1,A:2,m:0,l:1,a:2,n:-SW};
 function res(L,A,m){return RHO[m]*L/(A*1e-6)}
 function ohm(r){var u=r<.9995?[1e3," m\\u03a9"]:[1," \\u03a9"],x=r*u[0];return (x>=99.95?x.toFixed(0):x>=9.995?x.toFixed(1):x.toFixed(2))+u[1]}
-function plain(r){return ohm(r).replace(" m\\u03a9"," milliohms").replace(" \\u03a9"," ohms")}
+function plain(r){return ohm(r).replace(" m\\u03a9","${txt(" milliohms")}").replace(" \\u03a9","${txt(" ohms")}")}
 function shift(dx){var a=pt([dx,0,0],P),b=pt([0,0,0],P);return "translate("+(a[0]-b[0]).toFixed(2)+" "+(a[1]-b[1]).toFixed(2)+")"}
 var Z0=21;
 function jaw(x,r){ // upper jaw, screw and lead terminal of one clamp; x is the block's left edge
@@ -105,7 +105,7 @@ function read(){
   var t={r:ohm(res(S.L,S.A,S.m)),p:sci(S.m),l:S.L.toFixed(2)+" m",a:S.A.toFixed(2)+" mm\\u00b2"};
   q('[data-r=r]').textContent=t.r;q('[data-r=p]').textContent=t.p;
   q("[data-l]").textContent=t.l;q("[data-a]").textContent=t.a;
-  len.setAttribute("aria-valuetext",S.L.toFixed(2)+" metres");area.setAttribute("aria-valuetext",S.A.toFixed(2)+" square millimetres");
+  len.setAttribute("aria-valuetext",S.L.toFixed(2)+"${txt(" metres")}");area.setAttribute("aria-valuetext",S.A.toFixed(2)+"${txt(" square millimetres")}");
   stretch.disabled=S.L*2>2.0001||S.A/2<.4999;
 }
 var raf=0,last=0;
@@ -117,18 +117,18 @@ function tick(ms){
 }
 function run(){if(!raf)raf=requestAnimationFrame(tick)}
 var timer=0;
-function say(t){clearTimeout(timer);timer=setTimeout(function(){live.textContent=(t||"")+NAME[S.m]+" bar, "+S.L.toFixed(2)+" metres long, "+S.A.toFixed(2)+" square millimetres. Resistance "+plain(res(S.L,S.A,S.m))+"."},900)}
-var plainNote="Bar drawn about 90 times too thick for its length";
+function say(t){clearTimeout(timer);timer=setTimeout(function(){live.textContent=(t||"")+NAME[S.m]+"${txt(" bar, ")}"+S.L.toFixed(2)+"${txt(" metres long, ")}"+S.A.toFixed(2)+"${txt(" square millimetres. Resistance ")}"+plain(res(S.L,S.A,S.m))+"."},900)}
+var plainNote="${txt("Bar drawn about 90 times too thick for its length")}";
 function upd(t){msg.textContent=t||plainNote;read();run();say(t?t+". ":"")}
 len.addEventListener("input",function(){S.L=+len.value;upd()});
 area.addEventListener("input",function(){S.A=+area.value;upd()});
 all("[data-mat]").forEach(function(b){b.addEventListener("click",function(){S.m=+b.dataset.mat;all("[data-mat]").forEach(function(o){o.setAttribute("aria-pressed",o===b)});upd()})});
 stretch.addEventListener("click",function(){
   if(stretch.disabled)return;var r0=res(S.L,S.A,S.m);S.L*=2;S.A/=2;len.value=S.L;area.value=S.A;
-  var had=document.activeElement===stretch;upd("Same volume: "+ohm(r0)+" became "+ohm(res(S.L,S.A,S.m))+", 4 times as much");if(had&&stretch.disabled)len.focus();
+  var had=document.activeElement===stretch;upd("${txt("Same volume: ")}"+ohm(r0)+"${txt(" became ")}"+ohm(res(S.L,S.A,S.m))+"${txt(", 4 times as much")}");if(had&&stretch.disabled)len.focus();
 });
 msg.textContent=plainNote;read();S.n=angle();draw();
 window.fig={state:S,res:res};
 `;
 const fixed = html.replace('<g data-far="l">', '<g data-leads></g><g data-far="l">');
-page({ file: "wire.html", title: "Resistance of a bar", css, body: fixed, script, used: ["red", "black", "brass", "copper", "alu", "nichrome", "ceramic", "iron"] });
+page({ file: "wire.html", title: txt("Resistance of a bar"), css, body: fixed, script, used: ["red", "black", "brass", "copper", "alu", "nichrome", "ceramic", "iron"] });
