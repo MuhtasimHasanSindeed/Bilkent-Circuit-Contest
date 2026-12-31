@@ -163,7 +163,7 @@ class FirstOrder(V):
         st = always_redraw(lambda: pl.dot(0, A(), WARM, .14))
         en = always_redraw(lambda: pl.dash((0, Z()), (10, Z()), BLUE_, 4))
         tm = always_redraw(lambda: VGroup(Line(pl.p(0, 0) + P(0, .13), pl.p(U(), 0) + P(0, .13), color=YEL, stroke_width=6), pl.dash((U(), 0), (U(), x(U())), YEL), pl.dot(U(), x(U()), YEL)))
-        X0, dx = 2.75, 1.65 if LANG == "tr" else 1.35            # room for the Turkish word
+        X0, dx = 2.75, 2.1 if LANG == "tr" else 1.35            # room for the Turkish word
         r1 = VGroup(lab("start", P(X0, 1.35), 28, WARM, RIGHT, 0), live(lambda: f"$w|x(0^+)$ {{w|= {num(A())}}}", X0 + dx, 1.26, 28, WHITE_, "l"))
         r2 = VGroup(lab("end", P(X0, .7), 28, BLUE_, RIGHT, 0), live(lambda: f"$b|x(\\infty)$ {{b|= {num(Z())}}}", X0 + dx, .61, 28, WHITE_, "l"))
         r3 = VGroup(lab("pace", P(X0, .05), 28, YEL, RIGHT, 0), live(lambda: f"$y|\\tau$ {{y|= {num(U())} ms}}", X0 + dx, -.04, 28, WHITE_, "l"))
