@@ -3,8 +3,12 @@
 (function () {
   const BCC = window.BCC, $ = (s, e = document) => e.querySelector(s), esc = BCC.esc, main = $('#main');
   /* ---------- saved progress (this browser only) ---------- */
-  const KEY = 'bcc-r1'; let D = { solved: {}, seen: {}, cards: {}, games: {}, mocks: {} };
+  const KEY = 'bcc-r1'; let D = { solved: {}, seen: {}, cards: {}, games: {}, mocks: {} }; const parts = Object.keys(D);
   try { D = Object.assign(D, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: progress lasts until the tab closes */ }
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x); /* drop anything an older version saved in another form */
+  parts.forEach(k => { if (!obj(D[k])) D[k] = {}; });
+  if (typeof D.bench !== 'string') delete D.bench;
+  if (!(D.benchf > 0)) delete D.benchf;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
   BCC.store = {
     d: D, save,
